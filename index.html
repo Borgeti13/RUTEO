@@ -4,15 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ruteo Atizapán — En Vivo</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Leaflet CSS & JS (Mapa real gratuito sin API Key) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- SheetJS para leer y exportar Excel -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -36,23 +31,15 @@
       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
       transition: transform 0.15s ease;
     }
-    .pin-pending {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-    }
+    .pin-pending { background: linear-gradient(135deg, #f59e0b, #d97706); }
     .pin-active {
       background: linear-gradient(135deg, #4f46e5, #3730a3);
       transform: scale(1.22);
       z-index: 999 !important;
       border-color: #fef08a;
     }
-    .pin-done {
-      background: linear-gradient(135deg, #10b981, #059669);
-      opacity: 0.85;
-    }
-    .leaflet-popup-content-wrapper {
-      border-radius: 14px;
-      padding: 2px;
-    }
+    .pin-done { background: linear-gradient(135deg, #10b981, #059669); opacity: 0.85; }
+    .leaflet-popup-content-wrapper { border-radius: 14px; padding: 2px; }
   </style>
 </head>
 <body class="pb-28 text-slate-800">
@@ -63,7 +50,7 @@
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0">
-            <i data-lucide="map" class="w-6 h-6"></i>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
           </div>
           <div>
             <h1 class="text-lg font-extrabold tracking-tight leading-tight">Ruteo Atizapán</h1>
@@ -78,26 +65,26 @@
         <!-- Botones Subir Excel y Exportar Excel -->
         <div class="flex items-center gap-2">
           <label for="excelUpload" title="Subir Excel (.xlsx / .csv)" class="cursor-pointer w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-sky-400 transition active:scale-95">
-            <i data-lucide="upload" class="w-5 h-5"></i>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </label>
-          <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" class="hidden" />
+          <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
 
-          <button id="btnExportExcel" title="Descargar reporte Excel" class="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center text-white shadow-md transition active:scale-95">
-            <i data-lucide="download" class="w-5 h-5"></i>
+          <button type="button" onclick="exportActiveRoute()" title="Descargar reporte Excel" class="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center text-white shadow-md transition active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </button>
         </div>
       </div>
 
       <!-- BARRA DE ESTADO DE SINCRONIZACIÓN + SELECTOR DE REPARTIDOR -->
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/80 rounded-2xl px-3 py-2">
-        <button id="btnOpenFirebaseModal" class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition">
+        <button type="button" id="btnOpenFirebaseModal" onclick="openFirebaseModal()" class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition cursor-pointer">
           <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <span id="syncStatusText">Modo Local (Configura Firebase)</span>
         </button>
 
         <div class="flex items-center gap-1.5 text-xs">
           <span class="text-slate-400">Soy:</span>
-          <select id="currentUserSelect" class="bg-slate-900 text-white font-semibold rounded-xl px-2.5 py-1 border border-slate-700 focus:outline-none">
+          <select id="currentUserSelect" onchange="changeCurrentUser(this.value)" class="bg-slate-900 text-white font-semibold rounded-xl px-2.5 py-1 border border-slate-700 focus:outline-none">
             <option value="Todos">Todos / Vista General</option>
             <option value="JARED RIOS">Jared Rios</option>
             <option value="BILLY FLORES">Billy Flores</option>
@@ -131,10 +118,10 @@
 
       <!-- PESTAÑAS NAVEGACIÓN -->
       <div class="mt-3 grid grid-cols-2 gap-2 bg-slate-800 p-1 rounded-2xl">
-        <button id="tabActiveBtn" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition">
+        <button type="button" id="tabActiveBtn" onclick="switchTab('active')" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition">
           Ruta Activa
         </button>
-        <button id="tabHistoryBtn" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5">
+        <button type="button" id="tabHistoryBtn" onclick="switchTab('history')" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5">
           <span>Historial</span>
           <span id="historyBadge" class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
         </button>
@@ -154,14 +141,14 @@
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
               <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
-                <i data-lucide="zap" class="w-5 h-5"></i>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               </div>
               <div>
                 <h2 class="font-extrabold text-slate-900 text-base leading-snug">Ruteo Inteligente por Cercanía</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Ordena automáticamente cada parada con la siguiente más cercana</p>
               </div>
             </div>
-            <button id="btnToggleMap" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs shrink-0 hover:bg-indigo-100 transition">
+            <button type="button" id="btnToggleMap" onclick="toggleMap()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs shrink-0 hover:bg-indigo-100 transition">
               Ocultar Mapa
             </button>
           </div>
@@ -170,7 +157,7 @@
           <div class="mt-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <label class="text-xs font-bold text-slate-600">Empezar ruta por el paquete:</label>
-              <select id="filterDriverSelect" class="text-xs font-bold text-indigo-600 bg-indigo-50 rounded-lg px-2 py-1 focus:outline-none">
+              <select id="filterDriverSelect" onchange="changeDriverFilter(this.value)" class="text-xs font-bold text-indigo-600 bg-indigo-50 rounded-lg px-2 py-1 focus:outline-none">
                 <option value="TODOS">Todos los repartidores</option>
                 <option value="JARED RIOS">Jared Rios</option>
                 <option value="BILLY FLORES">Billy Flores</option>
@@ -178,4 +165,883 @@
               </select>
             </div>
 
-            <select id="startPackageSelect" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px
+            <select id="startPackageSelect" onchange="handleStartPackageChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="original">Orden original del Excel</option>
+            </select>
+
+            <button type="button" onclick="optimizeFromGPS()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
+              <span>Optimizar desde mi GPS</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CONTENEDOR DEL MAPA LEAFLET -->
+        <div id="mapWrapper" class="border-t border-slate-100 relative">
+          <div id="map"></div>
+        </div>
+      </section>
+
+      <!-- LISTA DE PARADAS -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Lista de Paradas</h3>
+          <span id="routeTitleBadge" class="text-xs font-semibold text-slate-400">Ruta de ejemplo</span>
+        </div>
+        <div id="stopsList" class="space-y-2.5"></div>
+      </section>
+    </div>
+
+    <!-- VISTA 2: HISTORIAL DE RUTAS -->
+    <div id="viewHistory" class="hidden space-y-3">
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+        <h2 class="font-extrabold text-slate-900 text-base">Historial de Jornadas</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Cada Excel que subes se respalda aquí automáticamente. Puedes retomarlo o descargar su reporte en cualquier momento.</p>
+      </div>
+      <div id="historyList" class="space-y-3"></div>
+    </div>
+
+  </main>
+
+  <!-- TARJETA INFERIOR FIJA: SIGUIENTE PARADA SUGERIDA -->
+  <div id="bottomBar" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] px-4 py-3 z-30">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Siguiente Parada Sugerida</p>
+        <p id="nextStopTitle" class="text-sm font-extrabold text-slate-900 truncate">Cargando...</p>
+        <p id="nextStopAddress" class="text-xs text-slate-500 truncate">Selecciona o sube un archivo Excel</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a id="btnOpenMaps" href="#" target="_blank" rel="noopener" class="px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95">
+          Maps
+        </a>
+        <a id="btnOpenWaze" href="#" target="_blank" rel="noopener" class="px-3 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-sm transition active:scale-95">
+          Waze
+        </a>
+        <button type="button" id="btnMarkDone" onclick="markCurrentDone()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition active:scale-95">
+          <span>✓ Listo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURACIÓN FIREBASE -->
+  <div id="firebaseModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 text-base">Sincronización en Vivo (Firebase)</h3>
+        <button type="button" onclick="closeFirebaseModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Pega aquí tu configuración de <strong>Firebase</strong> y usa el <strong>mismo nombre de sala</strong> en los 3 celulares (Jared, Billy y Goku) para que los paquetes entregados se actualicen al instante en todos los dispositivos.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de Sala Compartida</label>
+          <input type="text" id="inputRoomId" placeholder="ej. equipo-atizapan" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Código firebaseConfig (pega el bloque completo)</label>
+          <textarea id="inputFirebaseConfig" rows="6" placeholder='const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "tu-proyecto.firebaseapp.com",
+  projectId: "tu-proyecto",
+  ...
+};' class="w-full border border-slate-300 rounded-xl p-2.5 text-[11px] font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="disconnectFirebase()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">
+          Desconectar
+        </button>
+        <button type="button" onclick="saveFirebaseConfig()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow">
+          Guardar y Conectar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT PRINCIPAL SIN DEPENDENCIAS BLOQUEANTES -->
+  <script>
+    const ATIZAPAN_ZONES = {
+      "52900": [19.5582, -99.2665],
+      "52910": [19.5755, -99.2550],
+      "52918": [19.5830, -99.2610],
+      "52920": [19.5690, -99.2480],
+      "52927": [19.5645, -99.2395],
+      "52928": [19.5540, -99.2440],
+      "52930": [19.5465, -99.2485],
+      "52937": [19.5410, -99.2380],
+      "52940": [19.5495, -99.2680],
+      "52946": [19.5380, -99.2650],
+      "52947": [19.5325, -99.2590],
+      "52950": [19.5560, -99.2810],
+      "52957": [19.5480, -99.2890],
+      "52960": [19.5675, -99.2760],
+      "52970": [19.5790, -99.2780],
+      "52975": [19.5885, -99.2850],
+      "52977": [19.5920, -99.2720],
+      "52980": [19.5350, -99.2820],
+      "52989": [19.5240, -99.2790],
+      "52994": [19.5210, -99.3150],
+      "52996": [19.5150, -99.3350]
+    };
+
+    const SAMPLE_STOPS = [
+      { id: "294715390018", recipient: "María Fernanda López", address: "Av. Bosque de Ixtacala #14, Lomas de Atizapán", colonia: "Lomas de Atizapán", cp: "52940", driver: "JARED RIOS", phone: "5512345678", lat: 19.5498, lng: -99.2675, delivered: false, deliveredAt: null },
+      { id: "294738810018", recipient: "Carlos Mendoza Ruiz", address: "Calz. San Mateo #108, San Mateo Tecoloapan", colonia: "San Mateo Tecoloapan", cp: "52920", driver: "BILLY FLORES", phone: "5587654321", lat: 19.5688, lng: -99.2478, delivered: false, deliveredAt: null },
+      { id: "294711270016", recipient: "Ana Sofía Torres", address: "Av. Jorge Jiménez Cantú #220, Zona Esmeralda", colonia: "Bosque Esmeralda", cp: "52947", driver: "GOKU", phone: "5523456789", lat: 19.5330, lng: -99.2595, delivered: false, deliveredAt: null },
+      { id: "294707920012", recipient: "Roberto Hernández", address: "Paseo de las Arboledas #45, Las Arboledas", colonia: "Las Arboledas", cp: "52937", driver: "JARED RIOS", phone: "5534567890", lat: 19.5415, lng: -99.2385, delivered: false, deliveredAt: null },
+      { id: "294708520019", recipient: "Laura Patricia Gómez", address: "Blvd. Ignacio Zaragoza #88, Monte María", colonia: "Adolfo López Mateos", cp: "52960", driver: "BILLY FLORES", phone: "5545678901", lat: 19.5672, lng: -99.2755, delivered: false, deliveredAt: null }
+    ];
+
+    let state = {
+      activeRouteId: "demo-route",
+      routes: {
+        "demo-route": {
+          id: "demo-route",
+          name: "Ruta Demo Atizapán (5 paradas)",
+          createdAt: new Date().toLocaleString("es-MX"),
+          stops: SAMPLE_STOPS
+        }
+      },
+      selectedStopId: SAMPLE_STOPS[0].id,
+      driverFilter: "TODOS",
+      currentUser: localStorage.getItem("ruteo_user") || "Todos",
+      mapVisible: true
+    };
+
+    try {
+      const savedState = localStorage.getItem("ruteo_atizapan_state_v2");
+      if (savedState) {
+        const parsed = JSON.parse(savedState);
+        if (parsed && parsed.routes && Object.keys(parsed.routes).length > 0) {
+          state = { ...state, ...parsed };
+        }
+      }
+    } catch (e) {
+      console.error("Error leyendo localStorage:", e);
+    }
+
+    let db = null;
+    let firestoreFns = null;
+    let unsubscribeSnapshot = null;
+    let isRemoteUpdate = false;
+
+    function saveLocal() {
+      try {
+        localStorage.setItem("ruteo_atizapan_state_v2", JSON.stringify({
+          activeRouteId: state.activeRouteId,
+          routes: state.routes,
+          selectedStopId: state.selectedStopId,
+          driverFilter: state.driverFilter
+        }));
+      } catch (e) {}
+    }
+
+    async function syncToCloud() {
+      saveLocal();
+      const roomId = localStorage.getItem("ruteo_fb_room");
+      if (db && firestoreFns && roomId && !isRemoteUpdate) {
+        try {
+          await firestoreFns.setDoc(firestoreFns.doc(db, "ruteo_salas", roomId), {
+            activeRouteId: state.activeRouteId,
+            routes: state.routes,
+            updatedAt: Date.now(),
+            updatedBy: state.currentUser
+          });
+        } catch (err) {
+          console.error("Error guardando en Firebase:", err);
+        }
+      }
+    }
+
+    async function initFirebaseFromStorage() {
+      const rawCfg = localStorage.getItem("ruteo_fb_config");
+      const roomId = localStorage.getItem("ruteo_fb_room");
+      if (!rawCfg || !roomId) return;
+
+      try {
+        const cfg = JSON.parse(rawCfg);
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+
+        const app = appMod.initializeApp(cfg);
+        db = fsMod.getFirestore(app);
+        firestoreFns = fsMod;
+
+        const statusBtn = document.getElementById("btnOpenFirebaseModal");
+        const statusDot = document.getElementById("syncDot");
+        const statusText = document.getElementById("syncStatusText");
+
+        statusBtn.className = "flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition cursor-pointer";
+        statusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        statusText.textContent = "En Vivo: " + roomId;
+
+        if (unsubscribeSnapshot) unsubscribeSnapshot();
+        unsubscribeSnapshot = fsMod.onSnapshot(fsMod.doc(db, "ruteo_salas", roomId), (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.routes) {
+              isRemoteUpdate = true;
+              state.routes = data.routes;
+              if (data.activeRouteId && state.routes[data.activeRouteId]) {
+                state.activeRouteId = data.activeRouteId;
+              }
+              saveLocal();
+              renderAll();
+              isRemoteUpdate = false;
+            }
+          } else {
+            syncToCloud();
+          }
+        });
+      } catch (e) {
+        console.error("Error iniciando Firebase:", e);
+        alert("No se pudo conectar con Firebase. Revisa tu conexión o los datos pegados.");
+      }
+    }
+
+    let map = null;
+    let markersLayer = null;
+    let routePolyline = null;
+
+    try {
+      if (typeof L !== "undefined") {
+        map = L.map("map", { zoomControl: true }).setView([19.5582, -99.2665], 13);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap",
+          maxZoom: 19
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+      }
+    } catch (e) {
+      console.error("Error cargando Leaflet:", e);
+    }
+
+    function getActiveRoute() {
+      return state.routes[state.activeRouteId] || Object.values(state.routes)[0];
+    }
+
+    function getFilteredStops() {
+      const route = getActiveRoute();
+      if (!route || !route.stops) return [];
+      if (state.driverFilter === "TODOS") return route.stops;
+      return route.stops.filter(s => (s.driver || "").toUpperCase().includes(state.driverFilter));
+    }
+
+    function renderMap(stops) {
+      if (!map || !markersLayer) return;
+      markersLayer.clearLayers();
+      if (routePolyline) {
+        map.removeLayer(routePolyline);
+        routePolyline = null;
+      }
+      if (!stops.length) return;
+
+      const latlngs = [];
+      stops.forEach((stop, index) => {
+        const isSelected = stop.id === state.selectedStopId;
+        const pinClass = stop.delivered ? "pin-done" : (isSelected ? "pin-active" : "pin-pending");
+
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="custom-pin ${pinClass}" style="width:28px;height:28px;">${index + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+
+        const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(markersLayer);
+        marker.bindPopup(`
+          <div class="text-xs space-y-1 min-w-[170px]">
+            <div class="font-extrabold text-slate-900">#${index + 1} • ${stop.recipient}</div>
+            <div class="text-slate-600">${stop.address}</div>
+            <div class="text-[10px] font-bold text-indigo-600">Guía: ${stop.id} • ${stop.driver || "Sin asignar"}</div>
+          </div>
+        `);
+
+        marker.on("click", () => {
+          state.selectedStopId = stop.id;
+          renderBottomBar();
+          renderStopsList(stops);
+        });
+
+        latlngs.push([stop.lat, stop.lng]);
+      });
+
+      routePolyline = L.polyline(latlngs, {
+        color: "#4f46e5",
+        weight: 3.5,
+        opacity: 0.65,
+        dashArray: "6, 8"
+      }).addTo(map);
+
+      const bounds = L.latLngBounds(latlngs);
+      map.fitBounds(bounds, { padding: [30, 30] });
+    }
+
+    function renderStats(stops) {
+      const total = stops.length;
+      const delivered = stops.filter(s => s.delivered).length;
+      const pending = total - delivered;
+      const pct = total > 0 ? Math.round((delivered / total) * 100) : 0;
+
+      document.getElementById("statDelivered").textContent = delivered;
+      document.getElementById("statPending").textContent = pending;
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statPercent").textContent = pct + "%";
+      document.getElementById("progressBar").style.width = pct + "%";
+    }
+
+    function renderStartSelect(stops) {
+      const sel = document.getElementById("startPackageSelect");
+      const currentVal = sel.value;
+      sel.innerHTML = `<option value="original">Orden original del Excel (${stops.length} paquetes)</option>`;
+      stops.forEach((s, idx) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `#${idx + 1} - ${s.recipient} (${s.colonia || s.cp})`;
+        sel.appendChild(opt);
+      });
+      if ([...sel.options].some(o => o.value === currentVal)) {
+        sel.value = currentVal;
+      }
+    }
+
+    function renderBottomBar() {
+      const stops = getFilteredStops();
+      if (!stops.length) {
+        document.getElementById("nextStopTitle").textContent = "Sin paradas para este filtro";
+        document.getElementById("nextStopAddress").textContent = "Cambia el filtro arriba o sube un Excel";
+        return;
+      }
+
+      let current = stops.find(s => s.id === state.selectedStopId);
+      if (!current) {
+        current = stops.find(s => !s.delivered) || stops[0];
+        state.selectedStopId = current.id;
+      }
+
+      const idx = stops.findIndex(s => s.id === current.id) + 1;
+      document.getElementById("nextStopTitle").textContent = `Parada #${idx}: ${current.recipient}`;
+      document.getElementById("nextStopAddress").textContent = current.address;
+
+      const queryAddr = encodeURIComponent(`${current.address}, Atizapán de Zaragoza, Estado de México`);
+      document.getElementById("btnOpenMaps").href = `https://www.google.com/maps/dir/?api=1&destination=${current.lat},${current.lng}&travelmode=driving`;
+      document.getElementById("btnOpenWaze").href = `https://waze.com/ul?ll=${current.lat}%2C${current.lng}&navigate=yes&q=${queryAddr}`;
+
+      const btnDone = document.getElementById("btnMarkDone");
+      if (current.delivered) {
+        btnDone.className = "px-3.5 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition";
+        btnDone.innerHTML = "<span>↺ Reabrir</span>";
+      } else {
+        btnDone.className = "px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition";
+        btnDone.innerHTML = "<span>✓ Listo</span>";
+      }
+    }
+
+    function renderStopsList(stops) {
+      const container = document.getElementById("stopsList");
+      container.innerHTML = "";
+
+      if (!stops.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas asignadas a este filtro. Selecciona <strong>Todos los repartidores</strong> o sube tu Excel.</div>`;
+        return;
+      }
+
+      stops.forEach((stop, index) => {
+        const isSelected = stop.id === state.selectedStopId;
+        const card = document.createElement("div");
+        card.className = `p-3.5 rounded-2xl border transition cursor-pointer ${
+          stop.delivered
+            ? "bg-emerald-50/60 border-emerald-200/80"
+            : isSelected
+              ? "bg-indigo-50/70 border-indigo-400 shadow-sm"
+              : "bg-white border-slate-200/80 hover:border-slate-300"
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold text-white shrink-0 mt-0.5 ${
+                stop.delivered ? "bg-emerald-500" : isSelected ? "bg-indigo-600" : "bg-amber-500"
+              }">
+                ${stop.delivered ? "✓" : index + 1}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-extrabold text-sm text-slate-900 truncate">${stop.recipient}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${stop.driver || "General"}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5 leading-snug">${stop.address}</p>
+                <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400 font-medium">
+                  <span>Guía: <strong class="text-slate-600">${stop.id}</strong></span>
+                  ${stop.cp ? `<span>CP: ${stop.cp}</span>` : ""}
+                  ${stop.deliveredAt ? `<span class="text-emerald-600 font-bold">Entregado ${stop.deliveredAt}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <button type="button" onclick="event.stopPropagation(); toggleStopDelivered('${stop.id}')" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+              stop.delivered
+                ? "bg-white text-emerald-700 border-emerald-300"
+                : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
+            }">
+              ${stop.delivered ? "Entregado" : "Entregar"}
+            </button>
+          </div>
+        `;
+
+        card.onclick = () => {
+          state.selectedStopId = stop.id;
+          renderAll();
+          if (map) map.setView([stop.lat, stop.lng], 15);
+        };
+
+        container.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      const routesArr = Object.values(state.routes).reverse();
+      document.getElementById("historyBadge").textContent = routesArr.length;
+      list.innerHTML = "";
+
+      routesArr.forEach(route => {
+        const total = route.stops.length;
+        const done = route.stops.filter(s => s.delivered).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const isCurrent = route.id === state.activeRouteId;
+
+        const item = document.createElement("div");
+        item.className = `bg-white rounded-2xl p-4 border ${isCurrent ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} shadow-sm space-y-3`;
+        item.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-extrabold text-sm text-slate-900">${route.name}</h3>
+                ${isCurrent ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Activa</span>' : ""}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Cargado: ${route.createdAt}</p>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl ${pct === 100 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
+              ${done}/${total} (${pct}%)
+            </span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500" style="width: ${pct}%"></div>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            ${!isCurrent ? `<button type="button" onclick="loadHistoryRoute('${route.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">Cargar / Retomar</button>` : ""}
+            <button type="button" onclick="exportRouteById('${route.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100">Descargar Excel</button>
+            ${routesArr.length > 1 ? `<button type="button" onclick="deleteHistoryRoute('${route.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">Eliminar</button>` : ""}
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderAll() {
+      const route = getActiveRoute();
+      const stops = getFilteredStops();
+      document.getElementById("routeTitleBadge").textContent = route ? route.name : "";
+      renderStats(stops);
+      renderStartSelect(stops);
+      renderStopsList(stops);
+      renderBottomBar();
+      renderHistory();
+      if (state.mapVisible) renderMap(stops);
+    }
+
+    window.toggleStopDelivered = function(stopId) {
+      const route = getActiveRoute();
+      if (!route) return;
+      const stop = route.stops.find(s => s.id === stopId);
+      if (!stop) return;
+
+      stop.delivered = !stop.delivered;
+      stop.deliveredAt = stop.delivered
+        ? new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })
+        : null;
+
+      if (stop.delivered) {
+        const filtered = getFilteredStops();
+        const nextPending = filtered.find(s => !s.delivered);
+        if (nextPending) state.selectedStopId = nextPending.id;
+      }
+      syncToCloud();
+      renderAll();
+    };
+
+    window.markCurrentDone = function() {
+      if (state.selectedStopId) window.toggleStopDelivered(state.selectedStopId);
+    };
+
+    window.toggleMap = function() {
+      state.mapVisible = !state.mapVisible;
+      const wrapper = document.getElementById("mapWrapper");
+      const btn = document.getElementById("btnToggleMap");
+      if (state.mapVisible) {
+        wrapper.classList.remove("hidden");
+        btn.textContent = "Ocultar Mapa";
+        setTimeout(() => {
+          if (map) map.invalidateSize();
+          renderMap(getFilteredStops());
+        }, 100);
+      } else {
+        wrapper.classList.add("hidden");
+        btn.textContent = "Mostrar Mapa";
+      }
+    };
+
+    function distKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function optimizeStopsOrder(startLat, startLng, firstStopId = null) {
+      const route = getActiveRoute();
+      if (!route || route.stops.length < 2) return;
+      const remaining = [...route.stops];
+      const ordered = [];
+
+      if (firstStopId) {
+        const idx = remaining.findIndex(s => s.id === firstStopId);
+        if (idx !== -1) {
+          const first = remaining.splice(idx, 1)[0];
+          ordered.push(first);
+          startLat = first.lat;
+          startLng = first.lng;
+        }
+      }
+
+      while (remaining.length > 0) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const d = distKm(startLat, startLng, remaining[i].lat, remaining[i].lng);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        const nextStop = remaining.splice(bestIdx, 1)[0];
+        ordered.push(nextStop);
+        startLat = nextStop.lat;
+        startLng = nextStop.lng;
+      }
+
+      route.stops = ordered;
+      const firstPending = ordered.find(s => !s.delivered) || ordered[0];
+      state.selectedStopId = firstPending.id;
+      syncToCloud();
+      renderAll();
+    }
+
+    window.handleStartPackageChange = function(val) {
+      if (val === "original") return;
+      optimizeStopsOrder(19.5582, -99.2665, val);
+    };
+
+    window.optimizeFromGPS = function() {
+      if (!navigator.geolocation) {
+        optimizeStopsOrder(19.5582, -99.2665);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => optimizeStopsOrder(pos.coords.latitude, pos.coords.longitude),
+        () => optimizeStopsOrder(19.5582, -99.2665)
+      );
+    };
+
+    window.changeDriverFilter = function(val) {
+      state.driverFilter = val;
+      renderAll();
+    };
+
+    window.changeCurrentUser = function(val) {
+      state.currentUser = val;
+      localStorage.setItem("ruteo_user", val);
+      document.getElementById("headerDriverLabel").textContent = val;
+      if (val !== "Todos") {
+        state.driverFilter = val.toUpperCase();
+        document.getElementById("filterDriverSelect").value = state.driverFilter;
+      } else {
+        state.driverFilter = "TODOS";
+        document.getElementById("filterDriverSelect").value = "TODOS";
+      }
+      renderAll();
+    };
+
+    window.switchTab = function(tab) {
+      const viewActive = document.getElementById("viewActive");
+      const viewHistory = document.getElementById("viewHistory");
+      const btnActive = document.getElementById("tabActiveBtn");
+      const btnHistory = document.getElementById("tabHistoryBtn");
+      const bottomBar = document.getElementById("bottomBar");
+
+      if (tab === "active") {
+        viewActive.classList.remove("hidden");
+        viewHistory.classList.add("hidden");
+        bottomBar.classList.remove("hidden");
+        btnActive.className = "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition";
+        btnHistory.className = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5";
+        setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+      } else {
+        viewActive.classList.add("hidden");
+        viewHistory.classList.remove("hidden");
+        bottomBar.classList.add("hidden");
+        btnHistory.className = "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1.5";
+        btnActive.className = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition";
+      }
+    };
+
+    window.loadHistoryRoute = function(routeId) {
+      state.activeRouteId = routeId;
+      const route = state.routes[routeId];
+      const firstPending = route.stops.find(s => !s.delivered) || route.stops[0];
+      state.selectedStopId = firstPending ? firstPending.id : null;
+      syncToCloud();
+      window.switchTab("active");
+      renderAll();
+    };
+
+    window.deleteHistoryRoute = function(routeId) {
+      delete state.routes[routeId];
+      if (state.activeRouteId === routeId) {
+        state.activeRouteId = Object.keys(state.routes)[0];
+      }
+      syncToCloud();
+      renderAll();
+    };
+
+    function getCoordsForStop(cp, index) {
+      const cleanCp = String(cp || "").trim().padStart(5, "0");
+      const base = ATIZAPAN_ZONES[cleanCp] || [19.5582, -99.2665];
+      const angle = (index * 137.5) * (Math.PI / 180);
+      const radius = 0.0025 + ((index % 7) * 0.0007);
+      return [
+        +(base[0] + Math.cos(angle) * radius).toFixed(6),
+        +(base[1] + Math.sin(angle) * radius).toFixed(6)
+      ];
+    }
+
+    window.handleExcelUpload = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        alert("La librería de Excel aún está cargando. Espera 2 segundos e intenta de nuevo.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+
+          const sheetName = workbook.SheetNames.find(n => n.toLowerCase().includes("ruteo")) || workbook.SheetNames[0];
+          const sheet = workbook.Sheets[sheetName];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+          let headerIdx = 0;
+          for (let r = 0; r < Math.min(6, rows.length); r++) {
+            const joined = rows[r].join(" ").toLowerCase();
+            if (joined.includes("guía") || joined.includes("guia") || joined.includes("destinatario") || joined.includes("calle") || joined.includes("dirección") || joined.includes("direccion")) {
+              headerIdx = r;
+              break;
+            }
+          }
+
+          const headers = rows[headerIdx].map(h => String(h || "").trim().toLowerCase());
+          const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+          const colGuia = findCol(["guía", "guia", "id", "paquete"]);
+          const colDest = findCol(["destinatario", "nombre", "cliente"]);
+          const colDirCompleta = findCol(["dirección completa", "direccion completa", "dirección", "direccion", "domicilio"]);
+          const colCalle = findCol(["calle"]);
+          const colNum = findCol(["num", "ext", "número"]);
+          const colColonia = findCol(["colonia"]);
+          const colCp = findCol(["código postal", "codigo postal", "cp", "postal"]);
+          const colDriver = findCol(["repartidor", "chofer", "conductor", "ruta", "asignado"]);
+          const colTel = findCol(["tel", "celular"]);
+          const colLat = findCol(["lat"]);
+          const colLng = findCol(["lon", "lng"]);
+
+          let sheetDriver = "TODOS";
+          const snLower = sheetName.toLowerCase();
+          if (snLower.includes("jared")) sheetDriver = "JARED RIOS";
+          else if (snLower.includes("billy")) sheetDriver = "BILLY FLORES";
+          else if (snLower.includes("goku")) sheetDriver = "GOKU";
+
+          const newStops = [];
+          for (let r = headerIdx + 1; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row || row.every(cell => String(cell).trim() === "")) continue;
+
+            const guia = colGuia !== -1 ? String(row[colGuia]).trim() : `PKG-${r}`;
+            if (guia.toLowerCase().includes("total")) continue;
+
+            const recipient = colDest !== -1 && row[colDest] ? String(row[colDest]).trim() : `Entrega #${newStops.length + 1}`;
+            const dirComp = colDirCompleta !== -1 ? String(row[colDirCompleta]).trim() : "";
+            const calle = colCalle !== -1 ? String(row[colCalle]).trim() : "";
+            const num = colNum !== -1 && row[colNum] ? `#${String(row[colNum]).trim()}` : "";
+            const colonia = colColonia !== -1 ? String(row[colColonia]).trim() : "";
+
+            let cp = colCp !== -1 && row[colCp] ? String(row[colCp]).trim().padStart(5, "0") : "";
+            if (!cp && dirComp) {
+              const cpMatch = dirComp.match(/\b529\d{2}\b/);
+              if (cpMatch) cp = cpMatch[0];
+            }
+            if (!cp) cp = "52900";
+
+            const driver = (colDriver !== -1 && row[colDriver])
+              ? String(row[colDriver]).trim().toUpperCase()
+              : sheetDriver;
+            const phone = colTel !== -1 ? String(row[colTel]).trim() : "";
+
+            const fullAddress = dirComp || [calle, num, colonia, cp ? `CP ${cp}` : ""].filter(Boolean).join(", ") || "Atizapán de Zaragoza";
+
+            let lat, lng;
+            if (colLat !== -1 && colLng !== -1 && !isNaN(parseFloat(row[colLat])) && !isNaN(parseFloat(row[colLng]))) {
+              lat = parseFloat(row[colLat]);
+              lng = parseFloat(row[colLng]);
+            } else {
+              [lat, lng] = getCoordsForStop(cp, newStops.length);
+            }
+
+            newStops.push({
+              id: guia || `PKG-${r}`,
+              recipient,
+              address: fullAddress,
+              colonia,
+              cp,
+              driver,
+              phone,
+              lat,
+              lng,
+              delivered: false,
+              deliveredAt: null
+            });
+          }
+
+          if (newStops.length === 0) {
+            alert("No se encontraron filas válidas en el archivo Excel.");
+            return;
+          }
+
+          const routeId = "route-" + Date.now();
+          state.routes[routeId] = {
+            id: routeId,
+            name: `${file.name.replace(/\.[^/.]+$/, "")} (${newStops.length} paq.)`,
+            createdAt: new Date().toLocaleString("es-MX"),
+            stops: newStops
+          };
+          state.activeRouteId = routeId;
+          state.selectedStopId = newStops[0].id;
+
+          syncToCloud();
+          renderAll();
+          alert(`¡Listo! Se cargaron ${newStops.length} paradas desde "${sheetName}".`);
+        } catch (err) {
+          console.error(err);
+          alert("Ocurrió un error al leer el archivo Excel. Verifica que sea .xlsx, .xls o .csv.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = "";
+    };
+
+    function exportRouteToExcel(route) {
+      if (!route) return;
+      const rows = route.stops.map((s, i) => ({
+        "Orden": i + 1,
+        "No. Guía": s.id,
+        "Repartidor": s.driver || "",
+        "Destinatario": s.recipient,
+        "Dirección": s.address,
+        "Colonia": s.colonia || "",
+        "CP": s.cp || "",
+        "Teléfono": s.phone || "",
+        "Estatus": s.delivered ? "ENTREGADO" : "PENDIENTE",
+        "Hora Entrega": s.deliveredAt || ""
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Reporte Ruteo");
+      XLSX.writeFile(wb, `${route.name.replace(/[^a-zA-Z0-9_-]/g, "_")}_reporte.xlsx`);
+    }
+
+    window.exportActiveRoute = function() {
+      exportRouteToExcel(getActiveRoute());
+    };
+
+    window.exportRouteById = function(routeId) {
+      exportRouteToExcel(state.routes[routeId]);
+    };
+
+    window.openFirebaseModal = function() {
+      const modal = document.getElementById("firebaseModal");
+      document.getElementById("inputRoomId").value = localStorage.getItem("ruteo_fb_room") || "equipo-atizapan";
+      document.getElementById("inputFirebaseConfig").value = localStorage.getItem("ruteo_fb_config") || "";
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeFirebaseModal = function() {
+      const modal = document.getElementById("firebaseModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.saveFirebaseConfig = function() {
+      const room = document.getElementById("inputRoomId").value.trim();
+      const raw = document.getElementById("inputFirebaseConfig").value.trim();
+
+      if (!room || !raw) {
+        alert("Escribe el nombre de la sala y pega tu configuración de Firebase.");
+        return;
+      }
+
+      try {
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (!match) throw new Error("No se encontró el bloque { ... }");
+        const parsedObj = Function('"use strict";return (' + match[0] + ')')();
+        if (!parsedObj.apiKey || !parsedObj.projectId) {
+          throw new Error("Falta apiKey o projectId");
+        }
+
+        localStorage.setItem("ruteo_fb_room", room);
+        localStorage.setItem("ruteo_fb_config", JSON.stringify(parsedObj));
+        window.closeFirebaseModal();
+        initFirebaseFromStorage();
+        syncToCloud();
+        alert(`¡Conectado a la sala "${room}"! Ahora los 3 celulares se sincronizarán en vivo.`);
+      } catch (err) {
+        alert("No se pudo leer el código de Firebase. Asegúrate de pegar el bloque const firebaseConfig = { ... }; completo.");
+      }
+    };
+
+    window.disconnectFirebase = function() {
+      localStorage.removeItem("ruteo_fb_room");
+      localStorage.removeItem("ruteo_fb_config");
+      location.reload();
+    };
+
+    const userSelect = document.getElementById("currentUserSelect");
+    userSelect.value = state.currentUser;
+    document.getElementById("headerDriverLabel").textContent = state.currentUser;
+    if (state.currentUser !== "Todos") {
+      state.driverFilter = state.currentUser.toUpperCase();
+      document.getElementById("filterDriverSelect").value = state.driverFilter;
+    }
+
+    renderAll();
+    initFirebaseFromStorage();
+  </script>
+</body>
+</html>
