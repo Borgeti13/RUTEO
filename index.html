@@ -150,7 +150,7 @@
         </div>
 
         <p class="text-xs text-slate-500 leading-relaxed">
-          Cada repartidor puede subir su propio Excel (como <strong>Guia, Destinatario, Colonia, Calle, Código postal, Teléfono</strong>) tocando <strong>Subir Excel</strong> en su tarjeta, sin borrar las rutas de los demás.
+          Cada repartidor puede subir su propio Excel tocando <strong>Subir Excel</strong> en su tarjeta, sin borrar las rutas de los demás.
         </p>
 
         <!-- Tarjetas individuales por repartidor -->
@@ -191,6 +191,14 @@
             <p class="text-[11px] font-semibold text-amber-600">Pendientes</p>
           </div>
         </div>
+
+        <!-- BOTÓN BORRAR TODAS LAS RUTAS -->
+        <div class="pt-2 border-t border-slate-100">
+          <button type="button" onclick="openDeleteAllModal()" class="w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.99]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            <span>Borrar todas las rutas</span>
+          </button>
+        </div>
       </section>
     </div>
 
@@ -228,7 +236,7 @@
         </button>
       </div>
 
-      <!-- PANEL RUTEO INTELIGENTE Y MAPA -->
+      <!-- PANEL RUTEO INTELIGENTE CIRCULAR Y MAPA -->
       <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div class="p-4">
           <div class="flex items-start justify-between gap-3">
@@ -237,8 +245,8 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               </div>
               <div>
-                <h2 class="font-extrabold text-slate-900 text-base leading-snug">Ruteo Inteligente por Cercanía</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Ordena automáticamente cada parada con la siguiente más cercana</p>
+                <h2 class="font-extrabold text-slate-900 text-base leading-snug">Ruteo Circular (Ida y Regreso)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Empieza cerca de donde estás y cierra cerca de tu punto de inicio</p>
               </div>
             </div>
             <button type="button" id="btnToggleMap" onclick="toggleMap()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-xs shrink-0 hover:bg-indigo-100 transition">
@@ -265,8 +273,13 @@
 
             <button type="button" onclick="optimizeFromGPS()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
-              <span>Optimizar desde mi GPS</span>
+              <span>Optimizar desde mi GPS (Ida y Regreso)</span>
             </button>
+
+            <div id="loopRouteBanner" class="hidden rounded-2xl bg-indigo-50/90 border border-indigo-200/80 px-3 py-2 text-[11px] text-indigo-900 flex items-center justify-between gap-2">
+              <span id="loopRouteText" class="font-semibold">Recorrido cerrado calculado.</span>
+              <span class="shrink-0 font-extrabold text-indigo-600">↺ Circuito</span>
+            </div>
           </div>
         </div>
 
@@ -288,9 +301,14 @@
 
     <!-- VISTA 2: HISTORIAL DE RUTAS -->
     <div id="viewHistory" class="hidden space-y-3">
-      <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
-        <h2 class="font-extrabold text-slate-900 text-base">Historial de Jornadas</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Respaldo automático de las cargas realizadas. Puedes retomar o descargar el reporte de cualquier jornada.</p>
+      <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm flex items-start justify-between gap-3">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-base">Historial de Jornadas</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Respaldo automático de las cargas realizadas. Puedes retomar o descargar el reporte de cualquier jornada.</p>
+        </div>
+        <button type="button" onclick="openDeleteAllModal()" class="shrink-0 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition active:scale-95">
+          Borrar todas
+        </button>
       </div>
       <div id="historyList" class="space-y-3"></div>
     </div>
@@ -319,6 +337,27 @@
       <button type="button" id="btnBottomMenu" onclick="goToHomeMenu()" class="hidden shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow transition active:scale-95">
         Menú de Inicio
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAR BORRAR TODAS LAS RUTAS -->
+  <div id="deleteAllModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-rose-700 text-base">¿Borrar todas las rutas?</h3>
+        <button type="button" onclick="closeDeleteAllModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Esta acción eliminará <strong>todas las paradas cargadas y todo el historial</strong> de rutas (conservando tu lista de repartidores).
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeDeleteAllModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmDeleteAllRoutes()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow">
+          Sí, borrar todo
+        </button>
+      </div>
     </div>
   </div>
 
@@ -461,25 +500,21 @@
       selectedStopId: SAMPLE_STOPS[0].id,
       driverFilter: "TODOS",
       currentUser: localStorage.getItem("ruteo_user") || "Todos",
-      mapVisible: true
+      mapVisible: true,
+      originPoint: null,
+      loopSummary: ""
     };
 
     let pendingUploadDriver = null;
 
     try {
-      const savedState = localStorage.getItem("ruteo_atizapan_state_v4");
+      const savedState = localStorage.getItem("ruteo_atizapan_state_v5")
+        || localStorage.getItem("ruteo_atizapan_state_v4")
+        || localStorage.getItem("ruteo_atizapan_state_v3");
       if (savedState) {
         const parsed = JSON.parse(savedState);
         if (parsed && parsed.routes && Object.keys(parsed.routes).length > 0) {
           state = { ...state, ...parsed, activeTab: "home" };
-        }
-      } else {
-        const legacy = localStorage.getItem("ruteo_atizapan_state_v3") || localStorage.getItem("ruteo_atizapan_state_v2");
-        if (legacy) {
-          const parsedLegacy = JSON.parse(legacy);
-          if (parsedLegacy && parsedLegacy.routes && Object.keys(parsedLegacy.routes).length > 0) {
-            state = { ...state, ...parsedLegacy, activeTab: "home" };
-          }
         }
       }
     } catch (e) {
@@ -512,12 +547,14 @@
 
     function saveLocal() {
       try {
-        localStorage.setItem("ruteo_atizapan_state_v4", JSON.stringify({
+        localStorage.setItem("ruteo_atizapan_state_v5", JSON.stringify({
           activeRouteId: state.activeRouteId,
           routes: state.routes,
           drivers: state.drivers,
           selectedStopId: state.selectedStopId,
-          driverFilter: state.driverFilter
+          driverFilter: state.driverFilter,
+          originPoint: state.originPoint,
+          loopSummary: state.loopSummary
         }));
       } catch (e) {}
     }
@@ -593,6 +630,7 @@
     let map = null;
     let markersLayer = null;
     let routePolyline = null;
+    let returnPolyline = null;
 
     try {
       if (typeof L !== "undefined") {
@@ -768,6 +806,39 @@
       modal.classList.remove("flex");
     };
 
+    // Modal y ejecución de Borrar Todas las Rutas
+    window.openDeleteAllModal = function() {
+      const modal = document.getElementById("deleteAllModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeDeleteAllModal = function() {
+      const modal = document.getElementById("deleteAllModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.confirmDeleteAllRoutes = function() {
+      const emptyId = "jornada-vacia-" + Date.now();
+      state.routes = {
+        [emptyId]: {
+          id: emptyId,
+          name: "Jornada Atizapán (Sin rutas)",
+          createdAt: new Date().toLocaleString("es-MX"),
+          stops: []
+        }
+      };
+      state.activeRouteId = emptyId;
+      state.selectedStopId = null;
+      state.originPoint = null;
+      state.loopSummary = "";
+
+      window.closeDeleteAllModal();
+      syncToCloud();
+      renderAll();
+    };
+
     function renderMap(stops) {
       if (!map || !markersLayer) return;
       markersLayer.clearLayers();
@@ -775,11 +846,33 @@
         map.removeLayer(routePolyline);
         routePolyline = null;
       }
-      if (!stops.length) return;
+      if (returnPolyline) {
+        map.removeLayer(returnPolyline);
+        returnPolyline = null;
+      }
 
       const latlngs = [];
+
+      // Marcador de punto de inicio / regreso si se optimizó con GPS o punto base
+      if (state.originPoint && stops.length > 0) {
+        const originIcon = L.divIcon({
+          className: "",
+          html: `<div class="custom-pin" style="width:28px;height:28px;background:#0f172a;border-color:#38bdf8;">⌂</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([state.originPoint.lat, state.originPoint.lng], { icon: originIcon })
+          .addTo(markersLayer)
+          .bindPopup(`<div class="text-xs font-extrabold text-slate-900">Punto de Inicio / Regreso</div>`);
+        latlngs.push([state.originPoint.lat, state.originPoint.lng]);
+      }
+
+      if (!stops.length) return;
+
       stops.forEach((stop, index) => {
         const isSelected = stop.id === state.selectedStopId;
+        const isFirst = index === 0;
+        const isLast = index === stops.length - 1;
         const pinClass = stop.delivered ? "pin-done" : (isSelected ? "pin-active" : "pin-pending");
 
         const icon = L.divIcon({
@@ -789,10 +882,12 @@
           iconAnchor: [14, 14]
         });
 
+        const tagRole = isFirst ? " • Inicio" : (isLast ? " • Cierre cerca del inicio" : "");
         const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(markersLayer);
         marker.bindPopup(`
-          <div class="text-xs space-y-1 min-w-[170px]">
-            <div class="font-extrabold text-slate-900">#${index + 1} • ${stop.recipient}</div>
+          <div class="text-xs space-y-1 min-w-[175px]">
+            <div class="font-extrabold text-slate-900">#${index + 1}${tagRole}</div>
+            <div class="font-bold text-slate-800">${stop.recipient}</div>
             <div class="text-slate-600">${stop.address}</div>
             <div class="text-[10px] font-bold text-indigo-600">Guía: ${stop.id} • ${stop.driver || "Sin asignar"}</div>
           </div>
@@ -810,9 +905,26 @@
       routePolyline = L.polyline(latlngs, {
         color: "#4f46e5",
         weight: 3.5,
-        opacity: 0.65,
-        dashArray: "6, 8"
+        opacity: 0.72
       }).addTo(map);
+
+      // Línea punteada verde de regreso desde la última parada hacia el inicio del primer viaje
+      if (stops.length >= 2) {
+        const lastStop = stops[stops.length - 1];
+        const returnTarget = state.originPoint
+          ? [state.originPoint.lat, state.originPoint.lng]
+          : [stops[0].lat, stops[0].lng];
+
+        returnPolyline = L.polyline(
+          [[lastStop.lat, lastStop.lng], returnTarget],
+          {
+            color: "#10b981",
+            weight: 3,
+            opacity: 0.75,
+            dashArray: "6, 8"
+          }
+        ).addTo(map);
+      }
 
       const bounds = L.latLngBounds(latlngs);
       map.fitBounds(bounds, { padding: [30, 30] });
@@ -837,6 +949,15 @@
           `Se completaron los ${total} paquetes (${delivered}/${total}) de la vista actual.`;
       } else {
         completedBanner.classList.add("hidden");
+      }
+
+      const loopBanner = document.getElementById("loopRouteBanner");
+      const loopText = document.getElementById("loopRouteText");
+      if (state.loopSummary && stops.length >= 2) {
+        loopBanner.classList.remove("hidden");
+        loopText.textContent = state.loopSummary;
+      } else {
+        loopBanner.classList.add("hidden");
       }
     }
 
@@ -863,7 +984,7 @@
 
       if (!stops.length) {
         tagEl.textContent = "Sin paradas";
-        document.getElementById("nextStopTitle").textContent = "Sin paradas para este filtro";
+        document.getElementById("nextStopTitle").textContent = "Sin paradas cargadas";
         document.getElementById("nextStopAddress").textContent = "Toca 'Subir Excel de esta ruta' arriba";
         actionsEl.classList.add("hidden");
         menuBtnEl.classList.remove("hidden");
@@ -912,12 +1033,21 @@
       container.innerHTML = "";
 
       if (!stops.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas asignadas aquí todavía. Toca <strong>Subir Excel de esta ruta</strong> para cargar los paquetes.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas cargadas todavía. Toca <strong>Subir Excel de esta ruta</strong> para cargar los paquetes.</div>`;
         return;
       }
 
       stops.forEach((stop, index) => {
         const isSelected = stop.id === state.selectedStopId;
+        const isFirst = index === 0;
+        const isLast = index === stops.length - 1 && stops.length > 1;
+
+        const roleBadge = isFirst
+          ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Inicio</span>`
+          : isLast
+            ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Última (cerca del inicio)</span>`
+            : "";
+
         const card = document.createElement("div");
         card.className = `p-3.5 rounded-2xl border transition cursor-pointer ${
           stop.delivered
@@ -939,6 +1069,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-extrabold text-sm text-slate-900 truncate">${stop.recipient}</span>
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${stop.driver || "General"}</span>
+                  ${roleBadge}
                 </div>
                 <p class="text-xs text-slate-600 mt-0.5 leading-snug">${stop.address}</p>
                 <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400 font-medium flex-wrap">
@@ -1150,45 +1281,128 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function optimizeStopsOrder(startLat, startLng, firstStopId = null) {
+    // Cálculo de distancia total de circuito cerrado (Origen -> Parada 1 -> ... -> Parada N -> Origen)
+    function computeRoundTripDistance(originLat, originLng, seq) {
+      if (!seq.length) return 0;
+      let total = distKm(originLat, originLng, seq[0].lat, seq[0].lng);
+      for (let i = 0; i < seq.length - 1; i++) {
+        total += distKm(seq[i].lat, seq[i].lng, seq[i + 1].lat, seq[i + 1].lng);
+      }
+      total += distKm(seq[seq.length - 1].lat, seq[seq.length - 1].lng, originLat, originLng);
+      return total;
+    }
+
+    // Mejora 2-opt respetando la primera parada (cerca del origen) para que el cierre también quede cerca del origen
+    function twoOptRoundTrip(originLat, originLng, seq) {
+      if (seq.length < 3) return seq;
+      let best = [...seq];
+      let bestDist = computeRoundTripDistance(originLat, originLng, best);
+      let improved = true;
+      let guard = 0;
+
+      while (improved && guard < 80) {
+        improved = false;
+        guard++;
+        // Empezamos en i = 1 para mantener fija la primera parada (más cercana al punto de inicio)
+        for (let i = 1; i < best.length - 1; i++) {
+          for (let k = i + 1; k < best.length; k++) {
+            const candidate = [
+              ...best.slice(0, i),
+              ...best.slice(i, k + 1).reverse(),
+              ...best.slice(k + 1)
+            ];
+            const d = computeRoundTripDistance(originLat, originLng, candidate);
+            if (d + 0.001 < bestDist) {
+              best = candidate;
+              bestDist = d;
+              improved = true;
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    /**
+     * Ruteo Circular (Ida y Regreso):
+     * 1. Inicia en la parada más cercana a (startLat, startLng) o en firstStopId si el usuario eligió una.
+     * 2. Construye el recorrido encadenado y lo refina con 2-opt cerrado para que el último viaje
+     *    termine lo más cerca posible del punto donde empezó el primer viaje, evitando cruzar dos veces.
+     */
+    function optimizeStopsOrder(startLat, startLng, firstStopId = null, hasRealGPS = false) {
       const route = getActiveRoute();
-      if (!route || route.stops.length < 2) return;
+      if (!route || route.stops.length < 1) return;
 
       const targetDriver = state.driverFilter;
       const stopsToOptimize = targetDriver === "TODOS"
         ? [...route.stops]
         : route.stops.filter(s => (s.driver || "").toUpperCase() === targetDriver);
 
-      if (stopsToOptimize.length < 2) return;
+      if (stopsToOptimize.length === 0) return;
 
       const remaining = [...stopsToOptimize];
-      const ordered = [];
+      let firstStop = null;
 
       if (firstStopId) {
         const idx = remaining.findIndex(s => s.id === firstStopId);
         if (idx !== -1) {
-          const first = remaining.splice(idx, 1)[0];
-          ordered.push(first);
-          startLat = first.lat;
-          startLng = first.lng;
+          firstStop = remaining.splice(idx, 1)[0];
+          startLat = firstStop.lat;
+          startLng = firstStop.lng;
+        }
+      } else {
+        // Elegir como primer viaje el paquete más cercano a donde está el repartidor
+        let closestIdx = 0;
+        let closestDist = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+          const d = distKm(startLat, startLng, remaining[i].lat, remaining[i].lng);
+          if (d < closestDist) {
+            closestDist = d;
+            closestIdx = i;
+          }
+        }
+        firstStop = remaining.splice(closestIdx, 1)[0];
+        if (!hasRealGPS) {
+          startLat = firstStop.lat;
+          startLng = firstStop.lng;
         }
       }
 
+      const anchorLat = startLat;
+      const anchorLng = startLng;
+
+      // Construcción inicial por cercanía ponderando ligeramente el regreso al punto de inicio
+      const initialSeq = [firstStop];
+      let curLat = firstStop.lat;
+      let curLng = firstStop.lng;
+
       while (remaining.length > 0) {
         let bestIdx = 0;
-        let bestDist = Infinity;
+        let bestScore = Infinity;
         for (let i = 0; i < remaining.length; i++) {
-          const d = distKm(startLat, startLng, remaining[i].lat, remaining[i].lng);
-          if (d < bestDist) {
-            bestDist = d;
+          const stepDist = distKm(curLat, curLng, remaining[i].lat, remaining[i].lng);
+          const distBackToStart = distKm(remaining[i].lat, remaining[i].lng, anchorLat, anchorLng);
+          // Al inicio se aleja suavemente y hacia el final prioriza acercarse al punto de partida
+          const progress = initialSeq.length / stopsToOptimize.length;
+          const score = stepDist + (progress * 0.35 * distBackToStart);
+          if (score < bestScore) {
+            bestScore = score;
             bestIdx = i;
           }
         }
         const nextStop = remaining.splice(bestIdx, 1)[0];
-        ordered.push(nextStop);
-        startLat = nextStop.lat;
-        startLng = nextStop.lng;
+        initialSeq.push(nextStop);
+        curLat = nextStop.lat;
+        curLng = nextStop.lng;
       }
+
+      // Refinamiento 2-opt cerrado: el primer viaje empieza cerca del origen y el último termina cerca del origen
+      const ordered = twoOptRoundTrip(anchorLat, anchorLng, initialSeq);
+
+      state.originPoint = { lat: anchorLat, lng: anchorLng };
+      const firstDist = distKm(anchorLat, anchorLng, ordered[0].lat, ordered[0].lng).toFixed(1);
+      const lastDist = distKm(ordered[ordered.length - 1].lat, ordered[ordered.length - 1].lng, anchorLat, anchorLng).toFixed(1);
+      state.loopSummary = `Inicio a ${firstDist} km • Último viaje cierra a ${lastDist} km del inicio`;
 
       if (targetDriver === "TODOS") {
         route.stops = ordered;
@@ -1205,17 +1419,18 @@
 
     window.handleStartPackageChange = function(val) {
       if (val === "original") return;
-      optimizeStopsOrder(19.5582, -99.2665, val);
+      optimizeStopsOrder(19.5582, -99.2665, val, false);
     };
 
     window.optimizeFromGPS = function() {
       if (!navigator.geolocation) {
-        optimizeStopsOrder(19.5582, -99.2665);
+        optimizeStopsOrder(19.5582, -99.2665, null, false);
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        (pos) => optimizeStopsOrder(pos.coords.latitude, pos.coords.longitude),
-        () => optimizeStopsOrder(19.5582, -99.2665)
+        (pos) => optimizeStopsOrder(pos.coords.latitude, pos.coords.longitude, null, true),
+        () => optimizeStopsOrder(19.5582, -99.2665, null, false),
+        { enableHighAccuracy: true, timeout: 8000 }
       );
     };
 
@@ -1311,7 +1526,6 @@
           const colLat = findCol(["lat"]);
           const colLng = findCol(["lon", "lng"]);
 
-          // Detectar posible nombre de repartidor en la fila 0 (ej. "Jared y Billy" o "GABRIEL") si no se eligió uno antes
           let topRowDriver = "";
           if (headerIdx > 0 && rows[0]) {
             const firstCell = String(rows[0][0] || "").trim().toUpperCase();
@@ -1385,7 +1599,8 @@
             return;
           }
 
-          // Si se sube ruta individual de un repartidor, se combina en la jornada actual reemplazando solo las de ese repartidor
+          state.loopSummary = "";
+
           if (assignedTargetDriver) {
             if (!state.drivers.includes(assignedTargetDriver)) {
               state.drivers.push(assignedTargetDriver);
@@ -1398,7 +1613,6 @@
             const combinedStops = [...existingOtherStops, ...newStops];
             const routeId = currentRoute ? currentRoute.id : ("jornada-" + Date.now());
 
-            // Respaldar copia de esta carga en historial
             const histId = "hist-" + Date.now();
             state.routes[histId] = {
               id: histId,
