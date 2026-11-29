@@ -225,12 +225,15 @@
         </div>
       </section>
 
-      <!-- TARJETA PERFIL DEL REPARTIDOR: TOTAL KM Y HORAS DE LA RUTA COMPLETA -->
+      <!-- TARJETA PERFIL DEL REPARTIDOR: TOTAL KM, HORAS Y GASOLINA DE LA RUTA COMPLETA -->
       <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="min-w-0">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Perfil y Métricas de Ruta</p>
-            <h2 id="activeDriverBannerName" class="text-base font-extrabold text-slate-900 truncate">Todos los repartidores</h2>
+            <div class="flex items-center gap-2 flex-wrap mt-0.5">
+              <h2 id="activeDriverBannerName" class="text-base font-extrabold text-slate-900 truncate">Todos los repartidores</h2>
+              <span id="activeDriverVehicleBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300">🚗 Flotilla (4 y 6 cil.)</span>
+            </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="triggerUploadWithMode('auto_route')" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shadow-sm transition active:scale-95">
@@ -241,17 +244,37 @@
             </button>
           </div>
         </div>
-        <div id="routeModeBadgeRow" class="flex items-center justify-between text-[11px] bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-1.5">
-          <span class="text-slate-500 font-semibold">Modo de ruta actual:</span>
-          <span id="currentRouteModeLabel" class="font-extrabold text-indigo-700">Ruteo calculado</span>
+        <div id="routeModeBadgeRow" class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-500 font-semibold">Modo actual:</span>
+            <span id="currentRouteModeLabel" class="font-extrabold text-indigo-700">Ruteo calculado</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="triggerUploadWithMode('auto_route')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-[10px] transition">
+              ⚡ Subir sin rutear
+            </button>
+            <button type="button" onclick="triggerUploadWithMode('preset_route')" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[10px] transition">
+              📋 Subir Excel ya ruteado
+            </button>
+          </div>
         </div>
 
-        <!-- RESUMEN TOTAL DE KM Y HORAS POR RUTA COMPLETA -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <!-- PRECIO DE GASOLINA POR LITRO ($ MXN) -->
+        <div class="flex items-center justify-between gap-2 bg-amber-50/60 border border-amber-200/70 rounded-xl px-3 py-2 text-xs">
+          <span class="font-bold text-amber-900">Precio gasolina por litro ($ MXN):</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-500 font-bold">$</span>
+            <input type="number" id="gasPriceInput" step="0.10" min="1" value="24.00" onchange="updateGasPrice(this.value)" class="w-20 bg-white border border-amber-300 rounded-lg px-2 py-1 text-right font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <span class="text-[11px] text-slate-500 font-semibold">/L</span>
+          </div>
+        </div>
+
+        <!-- RESUMEN TOTAL DE KM, HORAS Y GASOLINA POR RUTA COMPLETA -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="rounded-2xl bg-indigo-50/80 border border-indigo-200/80 p-3">
             <div class="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-              <span>Kilometraje Ruta Completa</span>
+              <span>Kilometraje Ruta</span>
             </div>
             <p id="profileTotalKm" class="text-xl font-extrabold text-slate-900 mt-1">0.0 km</p>
             <p id="profileKmBreakdown" class="text-[11px] text-slate-500 mt-0.5">0.0 km entregas + 0.0 km regreso</p>
@@ -264,6 +287,15 @@
             </div>
             <p id="profileTotalHours" class="text-xl font-extrabold text-slate-900 mt-1">0.00 hrs</p>
             <p id="profileTimeReadable" class="text-[11px] text-slate-500 mt-0.5">0 min (traslado + entregas)</p>
+          </div>
+
+          <div class="rounded-2xl bg-amber-50/90 border border-amber-200/90 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9l-3-3"/><line x1="6" y1="8" x2="12" y2="8"/></svg>
+              <span>Consumo Gasolina</span>
+            </div>
+            <p id="profileTotalFuel" class="text-xl font-extrabold text-slate-900 mt-1">0.00 L</p>
+            <p id="profileFuelEfficiency" class="text-[11px] text-amber-800 font-semibold mt-0.5">Rendimiento: 11.0 km/L</p>
           </div>
         </div>
       </section>
@@ -436,9 +468,18 @@
       <p class="text-xs text-slate-600 leading-relaxed">
         Escribe el nombre de la nueva persona. Después podrás subirle su propio archivo Excel de rutas.
       </p>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del repartidor</label>
-        <input type="text" id="inputNewDriverName" placeholder="ej. Pedro Ramírez" onkeydown="if(event.key==='Enter') saveNewDriver()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del repartidor</label>
+          <input type="text" id="inputNewDriverName" placeholder="ej. Gabriel" onkeydown="if(event.key==='Enter') saveNewDriver()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de vehículo</label>
+          <select id="inputNewDriverCylinders" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="4">Carro 4 cilindros (11.0 km/L)</option>
+            <option value="6">Carro 6 cilindros (7.5 km/L)</option>
+          </select>
+        </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-1">
         <button type="button" onclick="closeAddDriverModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
@@ -492,7 +533,20 @@
     // Parámetros de estimación vial urbana en Atizapán de Zaragoza
     const ROAD_WINDING_FACTOR = 1.32; // Ajuste de distancia aérea a calles reales
     const AVG_URBAN_SPEED_KMH = 24;   // Velocidad promedio en reparto urbano (km/h)
-    const STOP_SERVICE_MINS = 4;      // Tiempo promedio de maniobra y entrega por paquete (min)
+    const STOP_SERVICE_MINS = 10;     // Tiempo promedio de entrega por paquete en cada parada (min)
+
+    // Rendimiento promedio urbano de gasolina (km/L) por tipo de motor
+    const FUEL_KM_PER_LITER = {
+      4: 11.0, // Auto 4 cilindros (~11 km/L en reparto urbano)
+      6: 7.5   // Auto 6 cilindros (~7.5 km/L en reparto urbano)
+    };
+    const DEFAULT_GAS_PRICE_MXN = 24.0; // Precio de referencia por litro ($ MXN)
+    const DEFAULT_DRIVER_CYLINDERS = {
+      "GOKU": 4,
+      "JARED RIOS": 4,
+      "BILLY FLORES": 4,
+      "GABRIEL": 6
+    };
 
     const ATIZAPAN_ZONES = {
       "52900": [19.5582, -99.2665],
@@ -530,7 +584,7 @@
       { id: "294711270016", recipient: "Ana Sofía Torres", address: "Av. Jorge Jiménez Cantú #220, Zona Esmeralda", colonia: "Bosque Esmeralda", cp: "52947", driver: "GOKU", phone: "5523456789", lat: 19.5330, lng: -99.2595, delivered: false, deliveredAt: null }
     ];
 
-    const DEFAULT_DRIVERS = ["JARED RIOS", "BILLY FLORES", "GOKU"];
+    const DEFAULT_DRIVERS = ["JARED RIOS", "BILLY FLORES", "GOKU", "GABRIEL"];
 
     let state = {
       activeTab: "home",
@@ -544,6 +598,8 @@
         }
       },
       drivers: [...DEFAULT_DRIVERS],
+      driverVehicles: { ...DEFAULT_DRIVER_CYLINDERS },
+      gasPriceMxn: DEFAULT_GAS_PRICE_MXN,
       selectedStopId: SAMPLE_STOPS[0].id,
       driverFilter: "TODOS",
       currentUser: localStorage.getItem("ruteo_user") || "Todos",
@@ -569,8 +625,37 @@
       console.error("Error leyendo localStorage:", e);
     }
 
+    function getDriverCylinders(driverName) {
+      const clean = String(driverName || "").trim().toUpperCase();
+      if (state.driverVehicles && state.driverVehicles[clean]) {
+        return Number(state.driverVehicles[clean]) === 6 ? 6 : 4;
+      }
+      if (DEFAULT_DRIVER_CYLINDERS[clean]) {
+        return DEFAULT_DRIVER_CYLINDERS[clean];
+      }
+      if (clean.includes("GABRIEL")) return 6;
+      return 4;
+    }
+
+    function getDriverVehicleInfo(driverName) {
+      const clean = String(driverName || "").trim().toUpperCase();
+      if (!clean || clean === "TODOS" || clean === "GENERAL") {
+        return { cylinders: null, kmPerLiter: null, label: "Flotilla (4 y 6 cil.)" };
+      }
+      const cylinders = getDriverCylinders(clean);
+      const kmPerLiter = FUEL_KM_PER_LITER[cylinders] || 11.0;
+      return {
+        cylinders,
+        kmPerLiter,
+        label: `Carro ${cylinders} cilindros`
+      };
+    }
+
     function normalizeDriversList() {
       const set = new Set(DEFAULT_DRIVERS);
+      if (!state.driverVehicles || typeof state.driverVehicles !== "object") {
+        state.driverVehicles = { ...DEFAULT_DRIVER_CYLINDERS };
+      }
       if (Array.isArray(state.drivers)) {
         state.drivers.forEach(d => {
           const clean = String(d || "").trim().toUpperCase();
@@ -584,6 +669,11 @@
         });
       });
       state.drivers = Array.from(set);
+      state.drivers.forEach(d => {
+        if (!state.driverVehicles[d]) {
+          state.driverVehicles[d] = getDriverCylinders(d);
+        }
+      });
     }
 
     normalizeDriversList();
@@ -599,6 +689,7 @@
           activeRouteId: state.activeRouteId,
           routes: state.routes,
           drivers: state.drivers,
+          driverVehicles: state.driverVehicles,
           selectedStopId: state.selectedStopId,
           driverFilter: state.driverFilter,
           originPoint: state.originPoint,
@@ -616,6 +707,7 @@
             activeRouteId: state.activeRouteId,
             routes: state.routes,
             drivers: state.drivers,
+            driverVehicles: state.driverVehicles,
             updatedAt: Date.now(),
             updatedBy: state.currentUser
           });
@@ -717,7 +809,10 @@
      * Calcula métricas completas de kilometraje y tiempo por ruta completa
      * y desglose por cada entrega individual (tramo y acumulado).
      */
-    function calculateRouteMetrics(stops) {
+    function calculateRouteMetrics(stops, driverOverride = null) {
+      const refDriver = driverOverride || (state.driverFilter !== "TODOS" ? state.driverFilter : null);
+      const vehInfo = getDriverVehicleInfo(refDriver);
+
       if (!stops || stops.length === 0) {
         return {
           deliveryKm: 0,
@@ -725,6 +820,12 @@
           totalKm: 0,
           totalHours: 0,
           totalReadableTime: "0 min",
+          totalLiters: 0,
+          deliveryLiters: 0,
+          returnLiters: 0,
+          kmPerLiter: vehInfo.kmPerLiter,
+          cylinders: vehInfo.cylinders,
+          vehicleLabel: vehInfo.label,
           perStop: {}
         };
       }
@@ -736,28 +837,41 @@
       let prevLat = startAnchor.lat;
       let prevLng = startAnchor.lng;
       let deliveryKm = 0;
+      let deliveryLiters = 0;
       let cumulativeKm = 0;
       let cumulativeHours = 0;
+      let cumulativeLiters = 0;
       const perStop = {};
 
       stops.forEach((stop, idx) => {
+        const stopDriver = refDriver || stop.driver;
+        const stopVeh = getDriverVehicleInfo(stopDriver);
+        const kpl = stopVeh.kmPerLiter || 11.0;
+
         const legKm = roadDistKm(prevLat, prevLng, stop.lat, stop.lng);
+        const legLiters = legKm / kpl;
         const travelHours = legKm / AVG_URBAN_SPEED_KMH;
         const serviceHours = STOP_SERVICE_MINS / 60;
         const legHours = travelHours + serviceHours;
 
         deliveryKm += legKm;
+        deliveryLiters += legLiters;
         cumulativeKm += legKm;
         cumulativeHours += legHours;
+        cumulativeLiters += legLiters;
 
         perStop[stop.id] = {
           index: idx + 1,
           legKm,
+          legLiters,
+          kmPerLiter: kpl,
+          cylinders: stopVeh.cylinders || 4,
           legHours,
           legMins: Math.round(legHours * 60),
           travelMins: Math.round(travelHours * 60),
           cumulativeKm,
-          cumulativeHours
+          cumulativeHours,
+          cumulativeLiters
         };
 
         prevLat = stop.lat;
@@ -765,13 +879,27 @@
       });
 
       const lastStop = stops[stops.length - 1];
+      const lastVeh = getDriverVehicleInfo(refDriver || lastStop.driver);
+      const lastKpl = lastVeh.kmPerLiter || 11.0;
+
       const returnKm = stops.length > 1
         ? roadDistKm(lastStop.lat, lastStop.lng, startAnchor.lat, startAnchor.lng)
         : 0;
       const returnHours = returnKm / AVG_URBAN_SPEED_KMH;
+      const returnLiters = returnKm / lastKpl;
 
       const totalKm = deliveryKm + returnKm;
       const totalHours = cumulativeHours + returnHours;
+      const totalLiters = deliveryLiters + returnLiters;
+
+      const effectiveKmPerLiter = vehInfo.kmPerLiter
+        ? vehInfo.kmPerLiter
+        : (totalLiters > 0 ? totalKm / totalLiters : 11.0);
+
+      const gasPrice = Number(state.gasPriceMxn) > 0 ? Number(state.gasPriceMxn) : DEFAULT_GAS_PRICE_MXN;
+      const totalCostMxn = totalLiters * gasPrice;
+      const deliveryCostMxn = deliveryLiters * gasPrice;
+      const returnCostMxn = returnLiters * gasPrice;
 
       return {
         deliveryKm,
@@ -779,6 +907,16 @@
         totalKm,
         totalHours,
         totalReadableTime: formatHoursAndMins(totalHours),
+        totalLiters,
+        deliveryLiters,
+        returnLiters,
+        gasPrice,
+        totalCostMxn,
+        deliveryCostMxn,
+        returnCostMxn,
+        kmPerLiter: effectiveKmPerLiter,
+        cylinders: vehInfo.cylinders,
+        vehicleLabel: vehInfo.label,
         perStop
       };
     }
@@ -852,12 +990,17 @@
         const drvDone = drvStops.filter(s => s.delivered).length;
         const drvPending = drvStops.length - drvDone;
         const isSelected = state.driverFilter === drv;
-        const metrics = calculateRouteMetrics(drvStops);
+        const vehInfo = getDriverVehicleInfo(drv);
+        const metrics = calculateRouteMetrics(drvStops, drv);
 
         const card = document.createElement("div");
         card.className = `p-3.5 rounded-2xl border transition space-y-2.5 ${
           isSelected ? "bg-indigo-50/80 border-indigo-400" : "bg-slate-50 border-slate-200"
         }`;
+
+        const cylBadgeClass = vehInfo.cylinders === 6
+          ? "bg-amber-100 text-amber-800 border-amber-300"
+          : "bg-sky-100 text-sky-800 border-sky-300";
 
         const statusLine = drvStops.length === 0
           ? `<span class="text-slate-400">Sin Excel cargado hoy</span>`
@@ -866,29 +1009,39 @@
             : `<span class="text-amber-600 font-bold">${drvPending} faltan</span> <span class="text-slate-400">de ${drvStops.length}</span>`;
 
         const metricsBadgeHtml = drvStops.length > 0
-          ? `<div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 text-[11px]">
-               <div class="bg-white rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between">
-                 <span class="text-slate-500 font-semibold">Ruta total:</span>
-                 <span class="font-extrabold text-indigo-700">${metrics.totalKm.toFixed(1)} km</span>
+          ? `<div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-200/80 text-[11px]">
+               <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-200/70">
+                 <div class="text-[10px] text-slate-400 font-semibold">Ruta total</div>
+                 <div class="font-extrabold text-indigo-700">${metrics.totalKm.toFixed(1)} km</div>
                </div>
-               <div class="bg-white rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between">
-                 <span class="text-slate-500 font-semibold">Tiempo total:</span>
-                 <span class="font-extrabold text-emerald-700">${metrics.totalHours.toFixed(2)} hrs (${metrics.totalReadableTime})</span>
+               <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-200/70">
+                 <div class="text-[10px] text-slate-400 font-semibold">Tiempo total</div>
+                 <div class="font-extrabold text-emerald-700">${metrics.totalHours.toFixed(2)} hrs</div>
+               </div>
+               <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-200/70">
+                 <div class="text-[10px] text-slate-400 font-semibold">Gasolina (${vehInfo.kmPerLiter.toFixed(1)} km/L)</div>
+                 <div class="font-extrabold text-amber-700">${metrics.totalLiters.toFixed(2)} L <span class="text-[10px] font-bold text-slate-600">($${metrics.totalCostMxn.toFixed(0)})</span></div>
                </div>
              </div>`
-          : `<div class="text-[11px] text-slate-400 pt-1 border-t border-slate-200/60">0.0 km • 0.00 hrs estimadas</div>`;
+          : `<div class="text-[11px] text-slate-400 pt-1 border-t border-slate-200/60">0.0 km • 0.00 hrs • Rendimiento ${vehInfo.kmPerLiter.toFixed(1)} km/L (0.00 L)</div>`;
 
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1 cursor-pointer" onclick="openDriverRoute('${drv}')">
-              <div class="text-sm font-extrabold text-slate-900 truncate">${drv}</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-extrabold text-slate-900 truncate">${drv}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${cylBadgeClass}">🚗 ${vehInfo.cylinders} cil. (${vehInfo.kmPerLiter.toFixed(1)} km/L)</span>
+              </div>
               <div class="text-[11px] mt-0.5">${statusLine}</div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="uploadForDriver('${drv}')" class="px-2.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
-                ⬆ Subir Excel
+            <div class="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+              <button type="button" onclick="uploadForDriver('${drv}', 'auto_route')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
+                ⚡ Calcular
               </button>
-              <button type="button" onclick="openDriverRoute('${drv}')" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold transition active:scale-95">
+              <button type="button" onclick="uploadForDriver('${drv}', 'preset_route')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
+                📋 Ya ruteado
+              </button>
+              <button type="button" onclick="openDriverRoute('${drv}')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold transition active:scale-95">
                 Ver perfil
               </button>
             </div>
@@ -1141,8 +1294,21 @@
         modeLabelEl.className = isPreset ? "font-extrabold text-sky-700" : "font-extrabold text-indigo-700";
       }
 
-      // Actualizar métricas de kilometraje y horas totales en el perfil del repartidor
+      // Actualizar métricas de kilometraje, horas y consumo de gasolina en el perfil del repartidor
       const metrics = calculateRouteMetrics(stops);
+      const vehBadge = document.getElementById("activeDriverVehicleBadge");
+      if (vehBadge) {
+        if (metrics.cylinders) {
+          vehBadge.textContent = `🚗 Carro ${metrics.cylinders} cilindros`;
+          vehBadge.className = metrics.cylinders === 6
+            ? "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300"
+            : "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300";
+        } else {
+          vehBadge.textContent = "🚗 Flotilla (4 y 6 cil.)";
+          vehBadge.className = "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300";
+        }
+      }
+
       document.getElementById("profileTotalKm").textContent = `${metrics.totalKm.toFixed(1)} km`;
       document.getElementById("profileKmBreakdown").textContent =
         `${metrics.deliveryKm.toFixed(1)} km entregas + ${metrics.returnKm.toFixed(1)} km regreso`;
@@ -1150,6 +1316,16 @@
       document.getElementById("profileTotalHours").textContent = `${metrics.totalHours.toFixed(2)} hrs`;
       document.getElementById("profileTimeReadable").textContent =
         `${metrics.totalReadableTime} (traslado + entregas)`;
+
+      const gasPriceInput = document.getElementById("gasPriceInput");
+      if (gasPriceInput && document.activeElement !== gasPriceInput) {
+        gasPriceInput.value = metrics.gasPrice.toFixed(2);
+      }
+
+      document.getElementById("profileTotalFuel").textContent =
+        `${metrics.totalLiters.toFixed(2)} L ($${metrics.totalCostMxn.toFixed(2)} MXN)`;
+      document.getElementById("profileFuelEfficiency").textContent =
+        `Rendimiento: ${metrics.kmPerLiter.toFixed(1)} km/L @ $${metrics.gasPrice.toFixed(2)}/L`;
 
       const completedBanner = document.getElementById("routeCompletedBanner");
       if (areAllStopsCompleted(stops)) {
@@ -1270,13 +1446,16 @@
         const individualStatsHtml = m
           ? `<div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-bold">
-                 Distancia entrega: ${m.legKm.toFixed(1)} km
+                 Distancia: ${m.legKm.toFixed(1)} km
                </span>
                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold">
-                 Tiempo entrega: ${m.legHours.toFixed(2)} hrs (${m.legMins} min)
+                 Tiempo: ${m.legHours.toFixed(2)} hrs (${m.legMins} min)
+               </span>
+               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/70 font-bold">
+                 Gasolina: ${m.legLiters.toFixed(2)} L (${m.kmPerLiter.toFixed(1)} km/L)
                </span>
                <span class="text-[10px] text-slate-400 font-semibold">
-                 Acum: ${m.cumulativeKm.toFixed(1)} km • ${m.cumulativeHours.toFixed(2)} hrs
+                 Acum: ${m.cumulativeKm.toFixed(1)} km • ${m.cumulativeLiters.toFixed(2)} L
                </span>
              </div>`
           : "";
@@ -1457,9 +1636,12 @@
         alert("Escribe el nombre de la persona.");
         return;
       }
+      const cylSel = document.getElementById("inputNewDriverCylinders");
+      const chosenCyl = cylSel && Number(cylSel.value) === 6 ? 6 : 4;
       if (!state.drivers.includes(rawName)) {
         state.drivers.push(rawName);
       }
+      state.driverVehicles[rawName] = chosenCyl;
       state.currentUser = rawName;
       state.driverFilter = rawName;
       localStorage.setItem("ruteo_user", rawName);
@@ -1960,7 +2142,11 @@
           "Calle": s.address,
           "Código postal": s.cp || "",
           "Telefono": s.phone || "",
+          "Vehiculo": m ? `${m.cylinders} cilindros` : "",
+          "Rendimiento km/L": m ? Number(m.kmPerLiter.toFixed(1)) : 0,
           "Km Entrega": m ? Number(m.legKm.toFixed(2)) : 0,
+          "Gasolina Litros": m ? Number(m.legLiters.toFixed(2)) : 0,
+          "Costo Gasolina MXN": m ? Number((m.legLiters * metrics.gasPrice).toFixed(2)) : 0,
           "Horas Entrega": m ? Number(m.legHours.toFixed(2)) : 0,
           "Estatus": s.delivered ? "ENTREGADO" : "PENDIENTE",
           "Hora Entrega": s.deliveredAt || ""
@@ -2020,6 +2206,13 @@
       } catch (err) {
         alert("No se pudo leer el código de Firebase. Asegúrate de pegar el bloque const firebaseConfig = { ... }; completo.");
       }
+    };
+
+    window.updateGasPrice = function(val) {
+      const parsed = parseFloat(val);
+      state.gasPriceMxn = (!isNaN(parsed) && parsed > 0) ? parsed : DEFAULT_GAS_PRICE_MXN;
+      saveLocal();
+      renderAll();
     };
 
     window.disconnectFirebase = function() {
