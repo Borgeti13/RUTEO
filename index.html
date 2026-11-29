@@ -150,7 +150,7 @@
         </div>
 
         <p class="text-xs text-slate-500 leading-relaxed">
-          Cada repartidor puede subir su propio Excel tocando <strong>Subir Excel</strong> en su tarjeta, sin borrar las rutas de los demás.
+          Cada perfil muestra el <strong>kilometraje total</strong> y el <strong>tiempo estimado</strong> de su ruta completa (ida, entregas y regreso).
         </p>
 
         <!-- Tarjetas individuales por repartidor -->
@@ -202,7 +202,7 @@
       </section>
     </div>
 
-    <!-- VISTA 1: RUTA ACTIVA -->
+    <!-- VISTA 1: RUTA ACTIVA (PERFIL DEL REPARTIDOR) -->
     <div id="viewActive" class="hidden space-y-4">
 
       <!-- TARJETA DE CIERRE AL TERMINAR TODAS LAS RUTAS / PARADAS -->
@@ -225,16 +225,39 @@
         </div>
       </section>
 
-      <!-- BARRA ACCIÓN RÁPIDA EN RUTA ACTIVA: SUBIR EXCEL DEL REPARTIDOR ACTUAL -->
-      <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p class="text-[11px] font-bold text-slate-400">Ruta de:</p>
-          <p id="activeDriverBannerName" class="text-sm font-extrabold text-slate-900 truncate">Todos los repartidores</p>
+      <!-- TARJETA PERFIL DEL REPARTIDOR: TOTAL KM Y HORAS DE LA RUTA COMPLETA -->
+      <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Perfil y Métricas de Ruta</p>
+            <h2 id="activeDriverBannerName" class="text-base font-extrabold text-slate-900 truncate">Todos los repartidores</h2>
+          </div>
+          <button type="button" onclick="triggerUploadForCurrent()" class="shrink-0 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95">
+            <span>⬆ Subir Excel</span>
+          </button>
         </div>
-        <button type="button" onclick="triggerUploadForCurrent()" class="shrink-0 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95">
-          <span>⬆ Subir Excel de esta ruta</span>
-        </button>
-      </div>
+
+        <!-- RESUMEN TOTAL DE KM Y HORAS POR RUTA COMPLETA -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-indigo-50/80 border border-indigo-200/80 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+              <span>Kilometraje Ruta Completa</span>
+            </div>
+            <p id="profileTotalKm" class="text-xl font-extrabold text-slate-900 mt-1">0.0 km</p>
+            <p id="profileKmBreakdown" class="text-[11px] text-slate-500 mt-0.5">0.0 km entregas + 0.0 km regreso</p>
+          </div>
+
+          <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-3">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+              <span>Tiempo Total Ruta</span>
+            </div>
+            <p id="profileTotalHours" class="text-xl font-extrabold text-slate-900 mt-1">0.00 hrs</p>
+            <p id="profileTimeReadable" class="text-[11px] text-slate-500 mt-0.5">0 min (traslado + entregas)</p>
+          </div>
+        </div>
+      </section>
 
       <!-- PANEL RUTEO INTELIGENTE CIRCULAR Y MAPA -->
       <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
@@ -289,10 +312,10 @@
         </div>
       </section>
 
-      <!-- LISTA DE PARADAS -->
+      <!-- LISTA DE PARADAS CON KM Y TIEMPO POR ENTREGA INDIVIDUAL -->
       <section class="space-y-2.5">
         <div class="flex items-center justify-between px-1">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Lista de Paradas</h3>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Entregas Individuales (Km y Tiempo)</h3>
           <span id="routeTitleBadge" class="text-xs font-semibold text-slate-400">Ruta de ejemplo</span>
         </div>
         <div id="stopsList" class="space-y-2.5"></div>
@@ -361,7 +384,7 @@
     </div>
   </div>
 
-  <!-- MODAL ELEGIR REPARTIDOR AL SUBIR EXCEL (SI NO HAY UNO SELECCIONADO) -->
+  <!-- MODAL ELEGIR REPARTIDOR AL SUBIR EXCEL -->
   <div id="uploadTargetModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -446,35 +469,39 @@
 
   <!-- SCRIPT PRINCIPAL -->
   <script>
-    // Coordenadas de referencia por Código Postal en Atizapán de Zaragoza
+    // Parámetros de estimación vial urbana en Atizapán de Zaragoza
+    const ROAD_WINDING_FACTOR = 1.32; // Ajuste de distancia aérea a calles reales
+    const AVG_URBAN_SPEED_KMH = 24;   // Velocidad promedio en reparto urbano (km/h)
+    const STOP_SERVICE_MINS = 4;      // Tiempo promedio de maniobra y entrega por paquete (min)
+
     const ATIZAPAN_ZONES = {
       "52900": [19.5582, -99.2665],
       "52910": [19.5755, -99.2550],
       "52918": [19.5830, -99.2610],
       "52920": [19.5690, -99.2480],
-      "52927": [19.5645, -99.2395], // San Miguel Xochimanga
+      "52927": [19.5645, -99.2395],
       "52928": [19.5540, -99.2440],
       "52929": [19.5615, -99.2425],
       "52930": [19.5465, -99.2485],
       "52937": [19.5410, -99.2380],
       "52940": [19.5495, -99.2680],
-      "52946": [19.5380, -99.2650], // San Juan Bosco
-      "52947": [19.5325, -99.2590], // Loma Linda / Zona Esmeralda
-      "52948": [19.5435, -99.2615], // El Pedregal de Atizapán
-      "52949": [19.5520, -99.2565], // Las Águilas / Sagitario
-      "52950": [19.5425, -99.2375], // Las Arboledas
-      "52957": [19.5480, -99.2890], // Mayorazgos del Bosque
-      "52959": [19.5515, -99.2435], // Club de Golf Hacienda
+      "52946": [19.5380, -99.2650],
+      "52947": [19.5325, -99.2590],
+      "52948": [19.5435, -99.2615],
+      "52949": [19.5520, -99.2565],
+      "52950": [19.5425, -99.2375],
+      "52957": [19.5480, -99.2890],
+      "52959": [19.5515, -99.2435],
       "52960": [19.5675, -99.2760],
-      "52966": [19.5640, -99.2820], // México Nuevo
-      "52970": [19.5610, -99.2495], // Las Alamedas
+      "52966": [19.5640, -99.2820],
+      "52970": [19.5610, -99.2495],
       "52975": [19.5885, -99.2850],
       "52977": [19.5920, -99.2720],
       "52980": [19.5350, -99.2820],
       "52989": [19.5240, -99.2790],
       "52994": [19.5210, -99.3150],
-      "52996": [19.5150, -99.3350], // Calacoaya / Rincón Colonial
-      "52997": [19.5275, -99.2980]  // 5 de Mayo Nte
+      "52996": [19.5150, -99.3350],
+      "52997": [19.5275, -99.2980]
     };
 
     const SAMPLE_STOPS = [
@@ -508,9 +535,9 @@
     let pendingUploadDriver = null;
 
     try {
-      const savedState = localStorage.getItem("ruteo_atizapan_state_v5")
-        || localStorage.getItem("ruteo_atizapan_state_v4")
-        || localStorage.getItem("ruteo_atizapan_state_v3");
+      const savedState = localStorage.getItem("ruteo_atizapan_state_v6")
+        || localStorage.getItem("ruteo_atizapan_state_v5")
+        || localStorage.getItem("ruteo_atizapan_state_v4");
       if (savedState) {
         const parsed = JSON.parse(savedState);
         if (parsed && parsed.routes && Object.keys(parsed.routes).length > 0) {
@@ -547,7 +574,7 @@
 
     function saveLocal() {
       try {
-        localStorage.setItem("ruteo_atizapan_state_v5", JSON.stringify({
+        localStorage.setItem("ruteo_atizapan_state_v6", JSON.stringify({
           activeRouteId: state.activeRouteId,
           routes: state.routes,
           drivers: state.drivers,
@@ -645,6 +672,96 @@
       console.error("Error cargando Leaflet:", e);
     }
 
+    function distKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function roadDistKm(lat1, lon1, lat2, lon2) {
+      return distKm(lat1, lon1, lat2, lon2) * ROAD_WINDING_FACTOR;
+    }
+
+    function formatHoursAndMins(totalHours) {
+      const mins = Math.round(totalHours * 60);
+      if (mins < 60) return `${mins} min`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h} h ${m} min` : `${h} h`;
+    }
+
+    /**
+     * Calcula métricas completas de kilometraje y tiempo por ruta completa
+     * y desglose por cada entrega individual (tramo y acumulado).
+     */
+    function calculateRouteMetrics(stops) {
+      if (!stops || stops.length === 0) {
+        return {
+          deliveryKm: 0,
+          returnKm: 0,
+          totalKm: 0,
+          totalHours: 0,
+          totalReadableTime: "0 min",
+          perStop: {}
+        };
+      }
+
+      const startAnchor = state.originPoint
+        ? { lat: state.originPoint.lat, lng: state.originPoint.lng }
+        : { lat: stops[0].lat, lng: stops[0].lng };
+
+      let prevLat = startAnchor.lat;
+      let prevLng = startAnchor.lng;
+      let deliveryKm = 0;
+      let cumulativeKm = 0;
+      let cumulativeHours = 0;
+      const perStop = {};
+
+      stops.forEach((stop, idx) => {
+        const legKm = roadDistKm(prevLat, prevLng, stop.lat, stop.lng);
+        const travelHours = legKm / AVG_URBAN_SPEED_KMH;
+        const serviceHours = STOP_SERVICE_MINS / 60;
+        const legHours = travelHours + serviceHours;
+
+        deliveryKm += legKm;
+        cumulativeKm += legKm;
+        cumulativeHours += legHours;
+
+        perStop[stop.id] = {
+          index: idx + 1,
+          legKm,
+          legHours,
+          legMins: Math.round(legHours * 60),
+          travelMins: Math.round(travelHours * 60),
+          cumulativeKm,
+          cumulativeHours
+        };
+
+        prevLat = stop.lat;
+        prevLng = stop.lng;
+      });
+
+      const lastStop = stops[stops.length - 1];
+      const returnKm = stops.length > 1
+        ? roadDistKm(lastStop.lat, lastStop.lng, startAnchor.lat, startAnchor.lng)
+        : 0;
+      const returnHours = returnKm / AVG_URBAN_SPEED_KMH;
+
+      const totalKm = deliveryKm + returnKm;
+      const totalHours = cumulativeHours + returnHours;
+
+      return {
+        deliveryKm,
+        returnKm,
+        totalKm,
+        totalHours,
+        totalReadableTime: formatHoursAndMins(totalHours),
+        perStop
+      };
+    }
+
     function getActiveRoute() {
       return state.routes[state.activeRouteId] || Object.values(state.routes)[0];
     }
@@ -714,9 +831,10 @@
         const drvDone = drvStops.filter(s => s.delivered).length;
         const drvPending = drvStops.length - drvDone;
         const isSelected = state.driverFilter === drv;
+        const metrics = calculateRouteMetrics(drvStops);
 
         const card = document.createElement("div");
-        card.className = `p-3.5 rounded-2xl border transition flex items-center justify-between gap-2 ${
+        card.className = `p-3.5 rounded-2xl border transition space-y-2.5 ${
           isSelected ? "bg-indigo-50/80 border-indigo-400" : "bg-slate-50 border-slate-200"
         }`;
 
@@ -726,19 +844,35 @@
             ? `<span class="text-emerald-600 font-bold">✓ Completado (${drvDone}/${drvStops.length})</span>`
             : `<span class="text-amber-600 font-bold">${drvPending} faltan</span> <span class="text-slate-400">de ${drvStops.length}</span>`;
 
+        const metricsBadgeHtml = drvStops.length > 0
+          ? `<div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 text-[11px]">
+               <div class="bg-white rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between">
+                 <span class="text-slate-500 font-semibold">Ruta total:</span>
+                 <span class="font-extrabold text-indigo-700">${metrics.totalKm.toFixed(1)} km</span>
+               </div>
+               <div class="bg-white rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between">
+                 <span class="text-slate-500 font-semibold">Tiempo total:</span>
+                 <span class="font-extrabold text-emerald-700">${metrics.totalHours.toFixed(2)} hrs (${metrics.totalReadableTime})</span>
+               </div>
+             </div>`
+          : `<div class="text-[11px] text-slate-400 pt-1 border-t border-slate-200/60">0.0 km • 0.00 hrs estimadas</div>`;
+
         card.innerHTML = `
-          <div class="min-w-0 flex-1 cursor-pointer" onclick="openDriverRoute('${drv}')">
-            <div class="text-sm font-extrabold text-slate-900 truncate">${drv}</div>
-            <div class="text-[11px] mt-0.5">${statusLine}</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1 cursor-pointer" onclick="openDriverRoute('${drv}')">
+              <div class="text-sm font-extrabold text-slate-900 truncate">${drv}</div>
+              <div class="text-[11px] mt-0.5">${statusLine}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="uploadForDriver('${drv}')" class="px-2.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
+                ⬆ Subir Excel
+              </button>
+              <button type="button" onclick="openDriverRoute('${drv}')" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold transition active:scale-95">
+                Ver perfil
+              </button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="uploadForDriver('${drv}')" class="px-2.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
-              ⬆ Subir Excel
-            </button>
-            <button type="button" onclick="openDriverRoute('${drv}')" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold transition active:scale-95">
-              Ver ruta
-            </button>
-          </div>
+          ${metricsBadgeHtml}
         `;
         grid.appendChild(card);
       });
@@ -806,7 +940,6 @@
       modal.classList.remove("flex");
     };
 
-    // Modal y ejecución de Borrar Todas las Rutas
     window.openDeleteAllModal = function() {
       const modal = document.getElementById("deleteAllModal");
       modal.classList.remove("hidden");
@@ -852,8 +985,8 @@
       }
 
       const latlngs = [];
+      const metrics = calculateRouteMetrics(stops);
 
-      // Marcador de punto de inicio / regreso si se optimizó con GPS o punto base
       if (state.originPoint && stops.length > 0) {
         const originIcon = L.divIcon({
           className: "",
@@ -874,6 +1007,7 @@
         const isFirst = index === 0;
         const isLast = index === stops.length - 1;
         const pinClass = stop.delivered ? "pin-done" : (isSelected ? "pin-active" : "pin-pending");
+        const stopMetric = metrics.perStop[stop.id];
 
         const icon = L.divIcon({
           className: "",
@@ -883,12 +1017,17 @@
         });
 
         const tagRole = isFirst ? " • Inicio" : (isLast ? " • Cierre cerca del inicio" : "");
+        const legInfo = stopMetric
+          ? `<div class="text-[10px] font-bold text-emerald-700">Tramo: ${stopMetric.legKm.toFixed(1)} km • ${stopMetric.legHours.toFixed(2)} hrs (${stopMetric.legMins} min)</div>`
+          : "";
+
         const marker = L.marker([stop.lat, stop.lng], { icon }).addTo(markersLayer);
         marker.bindPopup(`
-          <div class="text-xs space-y-1 min-w-[175px]">
+          <div class="text-xs space-y-1 min-w-[180px]">
             <div class="font-extrabold text-slate-900">#${index + 1}${tagRole}</div>
             <div class="font-bold text-slate-800">${stop.recipient}</div>
             <div class="text-slate-600">${stop.address}</div>
+            ${legInfo}
             <div class="text-[10px] font-bold text-indigo-600">Guía: ${stop.id} • ${stop.driver || "Sin asignar"}</div>
           </div>
         `);
@@ -908,7 +1047,6 @@
         opacity: 0.72
       }).addTo(map);
 
-      // Línea punteada verde de regreso desde la última parada hacia el inicio del primer viaje
       if (stops.length >= 2) {
         const lastStop = stops[stops.length - 1];
         const returnTarget = state.originPoint
@@ -942,11 +1080,21 @@
       document.getElementById("statPercent").textContent = pct + "%";
       document.getElementById("progressBar").style.width = pct + "%";
 
+      // Actualizar métricas de kilometraje y horas totales en el perfil del repartidor
+      const metrics = calculateRouteMetrics(stops);
+      document.getElementById("profileTotalKm").textContent = `${metrics.totalKm.toFixed(1)} km`;
+      document.getElementById("profileKmBreakdown").textContent =
+        `${metrics.deliveryKm.toFixed(1)} km entregas + ${metrics.returnKm.toFixed(1)} km regreso`;
+
+      document.getElementById("profileTotalHours").textContent = `${metrics.totalHours.toFixed(2)} hrs`;
+      document.getElementById("profileTimeReadable").textContent =
+        `${metrics.totalReadableTime} (traslado + entregas)`;
+
       const completedBanner = document.getElementById("routeCompletedBanner");
       if (areAllStopsCompleted(stops)) {
         completedBanner.classList.remove("hidden");
         document.getElementById("completedSummaryText").textContent =
-          `Se completaron los ${total} paquetes (${delivered}/${total}) de la vista actual.`;
+          `Se completaron los ${total} paquetes (${delivered}/${total}) • ${metrics.totalKm.toFixed(1)} km totales.`;
       } else {
         completedBanner.classList.add("hidden");
       }
@@ -985,7 +1133,7 @@
       if (!stops.length) {
         tagEl.textContent = "Sin paradas";
         document.getElementById("nextStopTitle").textContent = "Sin paradas cargadas";
-        document.getElementById("nextStopAddress").textContent = "Toca 'Subir Excel de esta ruta' arriba";
+        document.getElementById("nextStopAddress").textContent = "Toca 'Subir Excel' arriba";
         actionsEl.classList.add("hidden");
         menuBtnEl.classList.remove("hidden");
         return;
@@ -1010,8 +1158,15 @@
         state.selectedStopId = current.id;
       }
 
+      const metrics = calculateRouteMetrics(stops);
+      const stopMetric = metrics.perStop[current.id];
       const idx = stops.findIndex(s => s.id === current.id) + 1;
-      document.getElementById("nextStopTitle").textContent = `Parada #${idx}: ${current.recipient}`;
+
+      const metricSuffix = stopMetric
+        ? ` • ${stopMetric.legKm.toFixed(1)} km (${stopMetric.legMins} min)`
+        : "";
+
+      document.getElementById("nextStopTitle").textContent = `Parada #${idx}: ${current.recipient}${metricSuffix}`;
       document.getElementById("nextStopAddress").textContent = current.address;
 
       const queryAddr = encodeURIComponent(`${current.address}, Atizapán de Zaragoza, Estado de México`);
@@ -1033,20 +1188,37 @@
       container.innerHTML = "";
 
       if (!stops.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas cargadas todavía. Toca <strong>Subir Excel de esta ruta</strong> para cargar los paquetes.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas cargadas todavía. Toca <strong>Subir Excel</strong> para cargar los paquetes.</div>`;
         return;
       }
+
+      const metrics = calculateRouteMetrics(stops);
 
       stops.forEach((stop, index) => {
         const isSelected = stop.id === state.selectedStopId;
         const isFirst = index === 0;
         const isLast = index === stops.length - 1 && stops.length > 1;
+        const m = metrics.perStop[stop.id];
 
         const roleBadge = isFirst
           ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Inicio</span>`
           : isLast
             ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Última (cerca del inicio)</span>`
             : "";
+
+        const individualStatsHtml = m
+          ? `<div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/70 font-bold">
+                 Distancia entrega: ${m.legKm.toFixed(1)} km
+               </span>
+               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-bold">
+                 Tiempo entrega: ${m.legHours.toFixed(2)} hrs (${m.legMins} min)
+               </span>
+               <span class="text-[10px] text-slate-400 font-semibold">
+                 Acum: ${m.cumulativeKm.toFixed(1)} km • ${m.cumulativeHours.toFixed(2)} hrs
+               </span>
+             </div>`
+          : "";
 
         const card = document.createElement("div");
         card.className = `p-3.5 rounded-2xl border transition cursor-pointer ${
@@ -1072,6 +1244,7 @@
                   ${roleBadge}
                 </div>
                 <p class="text-xs text-slate-600 mt-0.5 leading-snug">${stop.address}</p>
+                ${individualStatsHtml}
                 <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400 font-medium flex-wrap">
                   <span>Guía: <strong class="text-slate-600">${stop.id}</strong></span>
                   ${stop.cp ? `<span>CP: ${stop.cp}</span>` : ""}
@@ -1112,6 +1285,7 @@
         const done = route.stops.filter(s => s.delivered).length;
         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
         const isCurrent = route.id === state.activeRouteId;
+        const metrics = calculateRouteMetrics(route.stops);
 
         const item = document.createElement("div");
         item.className = `bg-white rounded-2xl p-4 border ${isCurrent ? "border-indigo-400 ring-2 ring-indigo-100" : "border-slate-200"} shadow-sm space-y-3`;
@@ -1123,6 +1297,7 @@
                 ${isCurrent ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Activa</span>' : ""}
               </div>
               <p class="text-xs text-slate-400 mt-0.5">Actualizado: ${route.createdAt}</p>
+              <p class="text-[11px] font-bold text-indigo-700 mt-1">${metrics.totalKm.toFixed(1)} km • ${metrics.totalHours.toFixed(2)} hrs (${metrics.totalReadableTime})</p>
             </div>
             <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl ${pct === 100 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
               ${done}/${total} (${pct}%)
@@ -1273,15 +1448,6 @@
       }
     };
 
-    function distKm(lat1, lon1, lat2, lon2) {
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    // Cálculo de distancia total de circuito cerrado (Origen -> Parada 1 -> ... -> Parada N -> Origen)
     function computeRoundTripDistance(originLat, originLng, seq) {
       if (!seq.length) return 0;
       let total = distKm(originLat, originLng, seq[0].lat, seq[0].lng);
@@ -1292,7 +1458,6 @@
       return total;
     }
 
-    // Mejora 2-opt respetando la primera parada (cerca del origen) para que el cierre también quede cerca del origen
     function twoOptRoundTrip(originLat, originLng, seq) {
       if (seq.length < 3) return seq;
       let best = [...seq];
@@ -1303,7 +1468,6 @@
       while (improved && guard < 80) {
         improved = false;
         guard++;
-        // Empezamos en i = 1 para mantener fija la primera parada (más cercana al punto de inicio)
         for (let i = 1; i < best.length - 1; i++) {
           for (let k = i + 1; k < best.length; k++) {
             const candidate = [
@@ -1323,12 +1487,6 @@
       return best;
     }
 
-    /**
-     * Ruteo Circular (Ida y Regreso):
-     * 1. Inicia en la parada más cercana a (startLat, startLng) o en firstStopId si el usuario eligió una.
-     * 2. Construye el recorrido encadenado y lo refina con 2-opt cerrado para que el último viaje
-     *    termine lo más cerca posible del punto donde empezó el primer viaje, evitando cruzar dos veces.
-     */
     function optimizeStopsOrder(startLat, startLng, firstStopId = null, hasRealGPS = false) {
       const route = getActiveRoute();
       if (!route || route.stops.length < 1) return;
@@ -1351,7 +1509,6 @@
           startLng = firstStop.lng;
         }
       } else {
-        // Elegir como primer viaje el paquete más cercano a donde está el repartidor
         let closestIdx = 0;
         let closestDist = Infinity;
         for (let i = 0; i < remaining.length; i++) {
@@ -1371,7 +1528,6 @@
       const anchorLat = startLat;
       const anchorLng = startLng;
 
-      // Construcción inicial por cercanía ponderando ligeramente el regreso al punto de inicio
       const initialSeq = [firstStop];
       let curLat = firstStop.lat;
       let curLng = firstStop.lng;
@@ -1382,7 +1538,6 @@
         for (let i = 0; i < remaining.length; i++) {
           const stepDist = distKm(curLat, curLng, remaining[i].lat, remaining[i].lng);
           const distBackToStart = distKm(remaining[i].lat, remaining[i].lng, anchorLat, anchorLng);
-          // Al inicio se aleja suavemente y hacia el final prioriza acercarse al punto de partida
           const progress = initialSeq.length / stopsToOptimize.length;
           const score = stepDist + (progress * 0.35 * distBackToStart);
           if (score < bestScore) {
@@ -1396,12 +1551,11 @@
         curLng = nextStop.lng;
       }
 
-      // Refinamiento 2-opt cerrado: el primer viaje empieza cerca del origen y el último termina cerca del origen
       const ordered = twoOptRoundTrip(anchorLat, anchorLng, initialSeq);
 
       state.originPoint = { lat: anchorLat, lng: anchorLng };
-      const firstDist = distKm(anchorLat, anchorLng, ordered[0].lat, ordered[0].lng).toFixed(1);
-      const lastDist = distKm(ordered[ordered.length - 1].lat, ordered[ordered.length - 1].lng, anchorLat, anchorLng).toFixed(1);
+      const firstDist = roadDistKm(anchorLat, anchorLng, ordered[0].lat, ordered[0].lng).toFixed(1);
+      const lastDist = roadDistKm(ordered[ordered.length - 1].lat, ordered[ordered.length - 1].lng, anchorLat, anchorLng).toFixed(1);
       state.loopSummary = `Inicio a ${firstDist} km • Último viaje cierra a ${lastDist} km del inicio`;
 
       if (targetDriver === "TODOS") {
@@ -1667,18 +1821,24 @@
 
     function exportRouteToExcel(route) {
       if (!route) return;
-      const rows = route.stops.map((s, i) => ({
-        "Orden": i + 1,
-        "Guia": s.id,
-        "Repartidor": s.driver || "",
-        "Destinatario": s.recipient,
-        "Colonia": s.colonia || "",
-        "Calle": s.address,
-        "Código postal": s.cp || "",
-        "Telefono": s.phone || "",
-        "Estatus": s.delivered ? "ENTREGADO" : "PENDIENTE",
-        "Hora Entrega": s.deliveredAt || ""
-      }));
+      const metrics = calculateRouteMetrics(route.stops);
+      const rows = route.stops.map((s, i) => {
+        const m = metrics.perStop[s.id];
+        return {
+          "Orden": i + 1,
+          "Guia": s.id,
+          "Repartidor": s.driver || "",
+          "Destinatario": s.recipient,
+          "Colonia": s.colonia || "",
+          "Calle": s.address,
+          "Código postal": s.cp || "",
+          "Telefono": s.phone || "",
+          "Km Entrega": m ? Number(m.legKm.toFixed(2)) : 0,
+          "Horas Entrega": m ? Number(m.legHours.toFixed(2)) : 0,
+          "Estatus": s.delivered ? "ENTREGADO" : "PENDIENTE",
+          "Hora Entrega": s.deliveredAt || ""
+        };
+      });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Reporte Ruteo");
