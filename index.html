@@ -69,9 +69,9 @@
             <span>Inicio</span>
           </button>
 
-          <label for="excelUpload" title="Subir Excel (.xlsx / .csv)" class="cursor-pointer w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-sky-400 transition active:scale-95">
+          <button type="button" onclick="triggerUploadForCurrent()" title="Subir Excel individual o general" class="cursor-pointer w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-sky-400 transition active:scale-95">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          </label>
+          </button>
           <input type="file" id="excelUpload" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelUpload(event)" />
 
           <button type="button" onclick="exportActiveRoute()" title="Descargar reporte Excel" class="w-10 h-10 rounded-full bg-emerald-600 hover:bg-emerald-500 flex items-center justify-center text-white shadow-md transition active:scale-95">
@@ -141,34 +141,37 @@
       <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Panel de Inicio</p>
-            <h2 class="text-lg font-extrabold text-slate-900">Selecciona Repartidor o Acción</h2>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Carga Individual por Repartidor</p>
+            <h2 class="text-lg font-extrabold text-slate-900">Repartidores y Sus Rutas</h2>
           </div>
           <button type="button" onclick="openAddDriverModal()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1 transition active:scale-95">
             <span>+ Agregar persona</span>
           </button>
         </div>
 
-        <div>
-          <p class="text-xs font-bold text-slate-500 mb-2">¿Quién eres o qué vista quieres abrir?</p>
-          <div id="homeDriversGrid" class="grid grid-cols-2 gap-2"></div>
-        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Cada repartidor puede subir su propio Excel (como <strong>Guia, Destinatario, Colonia, Calle, Código postal, Teléfono</strong>) tocando <strong>Subir Excel</strong> en su tarjeta, sin borrar las rutas de los demás.
+        </p>
 
+        <!-- Tarjetas individuales por repartidor -->
+        <div id="homeDriversGrid" class="space-y-2.5"></div>
+
+        <!-- Acciones generales -->
         <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button type="button" onclick="switchTab('active')" class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
-            <span>▶ Ir a Ruta Activa</span>
+          <button type="button" onclick="openAllRoutes()" class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <span>▶ Ver Todas las Rutas</span>
           </button>
-          <label for="excelUpload" class="cursor-pointer py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
+          <button type="button" onclick="triggerUploadForCurrent()" class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
             <span>⬆ Subir Excel</span>
-          </label>
+          </button>
         </div>
       </section>
 
       <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="font-extrabold text-slate-900 text-sm">Resumen de la Jornada Actual</h3>
-            <p id="homeRouteSubtitle" class="text-xs text-slate-500">Ruta de ejemplo</p>
+            <h3 class="font-extrabold text-slate-900 text-sm">Resumen General de la Jornada</h3>
+            <p id="homeRouteSubtitle" class="text-xs text-slate-500">Ruta activa</p>
           </div>
           <button type="button" onclick="switchTab('history')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
             Ver Historial
@@ -213,6 +216,17 @@
           </button>
         </div>
       </section>
+
+      <!-- BARRA ACCIÓN RÁPIDA EN RUTA ACTIVA: SUBIR EXCEL DEL REPARTIDOR ACTUAL -->
+      <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold text-slate-400">Ruta de:</p>
+          <p id="activeDriverBannerName" class="text-sm font-extrabold text-slate-900 truncate">Todos los repartidores</p>
+        </div>
+        <button type="button" onclick="triggerUploadForCurrent()" class="shrink-0 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95">
+          <span>⬆ Subir Excel de esta ruta</span>
+        </button>
+      </div>
 
       <!-- PANEL RUTEO INTELIGENTE Y MAPA -->
       <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
@@ -276,7 +290,7 @@
     <div id="viewHistory" class="hidden space-y-3">
       <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
         <h2 class="font-extrabold text-slate-900 text-base">Historial de Jornadas</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Cada Excel que subes se respalda aquí automáticamente. Puedes retomarlo o descargar su reporte en cualquier momento.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Respaldo automático de las cargas realizadas. Puedes retomar o descargar el reporte de cualquier jornada.</p>
       </div>
       <div id="historyList" class="space-y-3"></div>
     </div>
@@ -308,6 +322,28 @@
     </div>
   </div>
 
+  <!-- MODAL ELEGIR REPARTIDOR AL SUBIR EXCEL (SI NO HAY UNO SELECCIONADO) -->
+  <div id="uploadTargetModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 text-base">¿De quién es este Excel?</h3>
+        <button type="button" onclick="closeUploadTargetModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Elige a qué repartidor se asignarán estas rutas (reemplaza solo las rutas de esa persona y conserva las de los demás).
+      </p>
+      <div id="uploadTargetButtons" class="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto"></div>
+      <div class="pt-1 border-t border-slate-100 flex items-center justify-between">
+        <button type="button" onclick="closeUploadTargetModal(); openAddDriverModal();" class="text-xs font-bold text-indigo-600 hover:underline">
+          + Agregar nueva persona
+        </button>
+        <button type="button" onclick="closeUploadTargetModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 bg-slate-100">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL AGREGAR PERSONA / REPARTIDOR -->
   <div id="addDriverModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
@@ -316,7 +352,7 @@
         <button type="button" onclick="closeAddDriverModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Escribe el nombre de la nueva persona para agregarla a los selectores de usuario y filtro de rutas.
+        Escribe el nombre de la nueva persona. Después podrás subirle su propio archivo Excel de rutas.
       </p>
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del repartidor</label>
@@ -341,7 +377,7 @@
         <button type="button" onclick="closeFirebaseModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Pega aquí tu configuración de <strong>Firebase</strong> y usa el <strong>mismo nombre de sala</strong> en los celulares del equipo para que los paquetes entregados se actualicen al instante en todos los dispositivos.
+        Pega aquí tu configuración de <strong>Firebase</strong> y usa el <strong>mismo nombre de sala</strong> en los celulares del equipo para que las rutas individuales y entregas se sincronicen al instante.
       </p>
       <div class="space-y-3">
         <div>
@@ -371,47 +407,52 @@
 
   <!-- SCRIPT PRINCIPAL -->
   <script>
+    // Coordenadas de referencia por Código Postal en Atizapán de Zaragoza
     const ATIZAPAN_ZONES = {
       "52900": [19.5582, -99.2665],
       "52910": [19.5755, -99.2550],
       "52918": [19.5830, -99.2610],
       "52920": [19.5690, -99.2480],
-      "52927": [19.5645, -99.2395],
+      "52927": [19.5645, -99.2395], // San Miguel Xochimanga
       "52928": [19.5540, -99.2440],
+      "52929": [19.5615, -99.2425],
       "52930": [19.5465, -99.2485],
       "52937": [19.5410, -99.2380],
       "52940": [19.5495, -99.2680],
-      "52946": [19.5380, -99.2650],
-      "52947": [19.5325, -99.2590],
-      "52950": [19.5560, -99.2810],
-      "52957": [19.5480, -99.2890],
+      "52946": [19.5380, -99.2650], // San Juan Bosco
+      "52947": [19.5325, -99.2590], // Loma Linda / Zona Esmeralda
+      "52948": [19.5435, -99.2615], // El Pedregal de Atizapán
+      "52949": [19.5520, -99.2565], // Las Águilas / Sagitario
+      "52950": [19.5425, -99.2375], // Las Arboledas
+      "52957": [19.5480, -99.2890], // Mayorazgos del Bosque
+      "52959": [19.5515, -99.2435], // Club de Golf Hacienda
       "52960": [19.5675, -99.2760],
-      "52970": [19.5790, -99.2780],
+      "52966": [19.5640, -99.2820], // México Nuevo
+      "52970": [19.5610, -99.2495], // Las Alamedas
       "52975": [19.5885, -99.2850],
       "52977": [19.5920, -99.2720],
       "52980": [19.5350, -99.2820],
       "52989": [19.5240, -99.2790],
       "52994": [19.5210, -99.3150],
-      "52996": [19.5150, -99.3350]
+      "52996": [19.5150, -99.3350], // Calacoaya / Rincón Colonial
+      "52997": [19.5275, -99.2980]  // 5 de Mayo Nte
     };
 
     const SAMPLE_STOPS = [
       { id: "294715390018", recipient: "María Fernanda López", address: "Av. Bosque de Ixtacala #14, Lomas de Atizapán", colonia: "Lomas de Atizapán", cp: "52940", driver: "JARED RIOS", phone: "5512345678", lat: 19.5498, lng: -99.2675, delivered: false, deliveredAt: null },
       { id: "294738810018", recipient: "Carlos Mendoza Ruiz", address: "Calz. San Mateo #108, San Mateo Tecoloapan", colonia: "San Mateo Tecoloapan", cp: "52920", driver: "BILLY FLORES", phone: "5587654321", lat: 19.5688, lng: -99.2478, delivered: false, deliveredAt: null },
-      { id: "294711270016", recipient: "Ana Sofía Torres", address: "Av. Jorge Jiménez Cantú #220, Zona Esmeralda", colonia: "Bosque Esmeralda", cp: "52947", driver: "GOKU", phone: "5523456789", lat: 19.5330, lng: -99.2595, delivered: false, deliveredAt: null },
-      { id: "294707920012", recipient: "Roberto Hernández", address: "Paseo de las Arboledas #45, Las Arboledas", colonia: "Las Arboledas", cp: "52937", driver: "JARED RIOS", phone: "5534567890", lat: 19.5415, lng: -99.2385, delivered: false, deliveredAt: null },
-      { id: "294708520019", recipient: "Laura Patricia Gómez", address: "Blvd. Ignacio Zaragoza #88, Monte María", colonia: "Adolfo López Mateos", cp: "52960", driver: "BILLY FLORES", phone: "5545678901", lat: 19.5672, lng: -99.2755, delivered: false, deliveredAt: null }
+      { id: "294711270016", recipient: "Ana Sofía Torres", address: "Av. Jorge Jiménez Cantú #220, Zona Esmeralda", colonia: "Bosque Esmeralda", cp: "52947", driver: "GOKU", phone: "5523456789", lat: 19.5330, lng: -99.2595, delivered: false, deliveredAt: null }
     ];
 
     const DEFAULT_DRIVERS = ["JARED RIOS", "BILLY FLORES", "GOKU"];
 
     let state = {
       activeTab: "home",
-      activeRouteId: "demo-route",
+      activeRouteId: "jornada-actual",
       routes: {
-        "demo-route": {
-          id: "demo-route",
-          name: "Ruta Demo Atizapán (5 paradas)",
+        "jornada-actual": {
+          id: "jornada-actual",
+          name: "Jornada Atizapán",
           createdAt: new Date().toLocaleString("es-MX"),
           stops: SAMPLE_STOPS
         }
@@ -423,15 +464,17 @@
       mapVisible: true
     };
 
+    let pendingUploadDriver = null;
+
     try {
-      const savedState = localStorage.getItem("ruteo_atizapan_state_v3");
+      const savedState = localStorage.getItem("ruteo_atizapan_state_v4");
       if (savedState) {
         const parsed = JSON.parse(savedState);
         if (parsed && parsed.routes && Object.keys(parsed.routes).length > 0) {
-          state = { ...state, ...parsed };
+          state = { ...state, ...parsed, activeTab: "home" };
         }
       } else {
-        const legacy = localStorage.getItem("ruteo_atizapan_state_v2");
+        const legacy = localStorage.getItem("ruteo_atizapan_state_v3") || localStorage.getItem("ruteo_atizapan_state_v2");
         if (legacy) {
           const parsedLegacy = JSON.parse(legacy);
           if (parsedLegacy && parsedLegacy.routes && Object.keys(parsedLegacy.routes).length > 0) {
@@ -469,7 +512,7 @@
 
     function saveLocal() {
       try {
-        localStorage.setItem("ruteo_atizapan_state_v3", JSON.stringify({
+        localStorage.setItem("ruteo_atizapan_state_v4", JSON.stringify({
           activeRouteId: state.activeRouteId,
           routes: state.routes,
           drivers: state.drivers,
@@ -605,14 +648,20 @@
       userSelect.value = [...userSelect.options].some(o => o.value === prevUser) ? prevUser : "Todos";
       filterSelect.value = [...filterSelect.options].some(o => o.value === prevFilter) ? prevFilter : "TODOS";
       document.getElementById("headerDriverLabel").textContent = userSelect.value;
+
+      const bannerName = document.getElementById("activeDriverBannerName");
+      if (bannerName) {
+        bannerName.textContent = state.driverFilter === "TODOS" ? "Todos los repartidores" : state.driverFilter;
+      }
     }
 
-    function renderHomeMenu(stops) {
+    function renderHomeMenu() {
       const route = getActiveRoute();
+      const allStops = route && route.stops ? route.stops : [];
       document.getElementById("homeRouteSubtitle").textContent = route ? route.name : "Sin ruta cargada";
 
-      const total = stops.length;
-      const delivered = stops.filter(s => s.delivered).length;
+      const total = allStops.length;
+      const delivered = allStops.filter(s => s.delivered).length;
       const pending = total - delivered;
 
       document.getElementById("homeStatTotal").textContent = total;
@@ -622,37 +671,102 @@
       const grid = document.getElementById("homeDriversGrid");
       grid.innerHTML = "";
 
-      const allBtn = document.createElement("button");
-      allBtn.type = "button";
-      const isAllActive = state.driverFilter === "TODOS";
-      allBtn.className = `p-3 rounded-2xl border text-left transition ${
-        isAllActive ? "bg-indigo-50 border-indigo-400 text-indigo-900" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-      }`;
-      allBtn.innerHTML = `<div class="text-xs font-extrabold">Todos / General</div><div class="text-[11px] text-slate-500 mt-0.5">${(route && route.stops ? route.stops.length : 0)} paquetes</div>`;
-      allBtn.onclick = () => {
-        window.changeCurrentUser("Todos");
-        window.switchTab("active");
-      };
-      grid.appendChild(allBtn);
-
       state.drivers.forEach(drv => {
-        const drvStops = (route && route.stops ? route.stops : []).filter(s => (s.driver || "").toUpperCase() === drv);
-        const drvPending = drvStops.filter(s => !s.delivered).length;
+        const drvStops = allStops.filter(s => (s.driver || "").toUpperCase() === drv);
+        const drvDone = drvStops.filter(s => s.delivered).length;
+        const drvPending = drvStops.length - drvDone;
         const isSelected = state.driverFilter === drv;
 
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `p-3 rounded-2xl border text-left transition ${
-          isSelected ? "bg-indigo-50 border-indigo-400 text-indigo-900" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+        const card = document.createElement("div");
+        card.className = `p-3.5 rounded-2xl border transition flex items-center justify-between gap-2 ${
+          isSelected ? "bg-indigo-50/80 border-indigo-400" : "bg-slate-50 border-slate-200"
         }`;
-        btn.innerHTML = `<div class="text-xs font-extrabold truncate">${drv}</div><div class="text-[11px] text-slate-500 mt-0.5">${drvPending} faltan de ${drvStops.length}</div>`;
-        btn.onclick = () => {
-          window.changeCurrentUser(drv);
-          window.switchTab("active");
-        };
-        grid.appendChild(btn);
+
+        const statusLine = drvStops.length === 0
+          ? `<span class="text-slate-400">Sin Excel cargado hoy</span>`
+          : drvPending === 0
+            ? `<span class="text-emerald-600 font-bold">✓ Completado (${drvDone}/${drvStops.length})</span>`
+            : `<span class="text-amber-600 font-bold">${drvPending} faltan</span> <span class="text-slate-400">de ${drvStops.length}</span>`;
+
+        card.innerHTML = `
+          <div class="min-w-0 flex-1 cursor-pointer" onclick="openDriverRoute('${drv}')">
+            <div class="text-sm font-extrabold text-slate-900 truncate">${drv}</div>
+            <div class="text-[11px] mt-0.5">${statusLine}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="uploadForDriver('${drv}')" class="px-2.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
+              ⬆ Subir Excel
+            </button>
+            <button type="button" onclick="openDriverRoute('${drv}')" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold transition active:scale-95">
+              Ver ruta
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
       });
     }
+
+    window.openDriverRoute = function(drv) {
+      window.changeCurrentUser(drv);
+      window.switchTab("active");
+    };
+
+    window.openAllRoutes = function() {
+      window.changeCurrentUser("Todos");
+      window.switchTab("active");
+    };
+
+    window.uploadForDriver = function(drv) {
+      pendingUploadDriver = drv.toUpperCase();
+      document.getElementById("excelUpload").click();
+    };
+
+    window.triggerUploadForCurrent = function() {
+      if (state.driverFilter !== "TODOS") {
+        pendingUploadDriver = state.driverFilter;
+        document.getElementById("excelUpload").click();
+        return;
+      }
+      openUploadTargetModal();
+    };
+
+    function openUploadTargetModal() {
+      const modal = document.getElementById("uploadTargetModal");
+      const list = document.getElementById("uploadTargetButtons");
+      list.innerHTML = "";
+
+      state.drivers.forEach(drv => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full py-2.5 px-3.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-left text-xs font-extrabold text-slate-800 flex items-center justify-between transition";
+        btn.innerHTML = `<span>Subir ruta individual de <strong>${drv}</strong></span><span class="text-indigo-600">⬆</span>`;
+        btn.onclick = () => {
+          closeUploadTargetModal();
+          window.uploadForDriver(drv);
+        };
+        list.appendChild(btn);
+      });
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "w-full py-2.5 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-left text-xs font-bold text-white flex items-center justify-between transition mt-1";
+      allBtn.innerHTML = `<span>Archivo general (varios repartidores)</span><span>⬆</span>`;
+      allBtn.onclick = () => {
+        closeUploadTargetModal();
+        pendingUploadDriver = null;
+        document.getElementById("excelUpload").click();
+      };
+      list.appendChild(allBtn);
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    window.closeUploadTargetModal = function() {
+      const modal = document.getElementById("uploadTargetModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
 
     function renderMap(stops) {
       if (!map || !markersLayer) return;
@@ -750,7 +864,7 @@
       if (!stops.length) {
         tagEl.textContent = "Sin paradas";
         document.getElementById("nextStopTitle").textContent = "Sin paradas para este filtro";
-        document.getElementById("nextStopAddress").textContent = "Cambia el filtro arriba o sube un Excel";
+        document.getElementById("nextStopAddress").textContent = "Toca 'Subir Excel de esta ruta' arriba";
         actionsEl.classList.add("hidden");
         menuBtnEl.classList.remove("hidden");
         return;
@@ -798,7 +912,7 @@
       container.innerHTML = "";
 
       if (!stops.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas asignadas a este filtro. Selecciona <strong>Todos los repartidores</strong> o sube tu Excel.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">No hay paradas asignadas aquí todavía. Toca <strong>Subir Excel de esta ruta</strong> para cargar los paquetes.</div>`;
         return;
       }
 
@@ -827,9 +941,10 @@
                   <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${stop.driver || "General"}</span>
                 </div>
                 <p class="text-xs text-slate-600 mt-0.5 leading-snug">${stop.address}</p>
-                <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400 font-medium">
+                <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400 font-medium flex-wrap">
                   <span>Guía: <strong class="text-slate-600">${stop.id}</strong></span>
                   ${stop.cp ? `<span>CP: ${stop.cp}</span>` : ""}
+                  ${stop.phone && stop.phone !== "0000000000" ? `<span>Tel: ${stop.phone}</span>` : ""}
                   ${stop.deliveredAt ? `<span class="text-emerald-600 font-bold">Entregado ${stop.deliveredAt}</span>` : ""}
                 </div>
               </div>
@@ -876,7 +991,7 @@
                 <h3 class="font-extrabold text-sm text-slate-900">${route.name}</h3>
                 ${isCurrent ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Activa</span>' : ""}
               </div>
-              <p class="text-xs text-slate-400 mt-0.5">Cargado: ${route.createdAt}</p>
+              <p class="text-xs text-slate-400 mt-0.5">Actualizado: ${route.createdAt}</p>
             </div>
             <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl ${pct === 100 ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
               ${done}/${total} (${pct}%)
@@ -935,7 +1050,7 @@
       const route = getActiveRoute();
       const stops = getFilteredStops();
       document.getElementById("routeTitleBadge").textContent = route ? route.name : "";
-      renderHomeMenu(stops);
+      renderHomeMenu();
       renderStats(stops);
       renderStartSelect(stops);
       renderStopsList(stops);
@@ -1038,7 +1153,15 @@
     function optimizeStopsOrder(startLat, startLng, firstStopId = null) {
       const route = getActiveRoute();
       if (!route || route.stops.length < 2) return;
-      const remaining = [...route.stops];
+
+      const targetDriver = state.driverFilter;
+      const stopsToOptimize = targetDriver === "TODOS"
+        ? [...route.stops]
+        : route.stops.filter(s => (s.driver || "").toUpperCase() === targetDriver);
+
+      if (stopsToOptimize.length < 2) return;
+
+      const remaining = [...stopsToOptimize];
       const ordered = [];
 
       if (firstStopId) {
@@ -1067,9 +1190,15 @@
         startLng = nextStop.lng;
       }
 
-      route.stops = ordered;
+      if (targetDriver === "TODOS") {
+        route.stops = ordered;
+      } else {
+        const others = route.stops.filter(s => (s.driver || "").toUpperCase() !== targetDriver);
+        route.stops = [...others, ...ordered];
+      }
+
       const firstPending = ordered.find(s => !s.delivered) || ordered[0];
-      state.selectedStopId = firstPending.id;
+      if (firstPending) state.selectedStopId = firstPending.id;
       syncToCloud();
       renderAll();
     }
@@ -1139,6 +1268,9 @@
 
     window.handleExcelUpload = function(e) {
       const file = e.target.files[0];
+      const assignedTargetDriver = pendingUploadDriver;
+      pendingUploadDriver = null;
+
       if (!file) return;
       if (typeof XLSX === "undefined") {
         alert("La librería de Excel aún está cargando. Espera 2 segundos e intenta de nuevo.");
@@ -1179,10 +1311,21 @@
           const colLat = findCol(["lat"]);
           const colLng = findCol(["lon", "lng"]);
 
-          let sheetDriver = "TODOS";
-          const snUpper = sheetName.toUpperCase();
-          const matchedDriver = state.drivers.find(d => snUpper.includes(d));
-          if (matchedDriver) sheetDriver = matchedDriver;
+          // Detectar posible nombre de repartidor en la fila 0 (ej. "Jared y Billy" o "GABRIEL") si no se eligió uno antes
+          let topRowDriver = "";
+          if (headerIdx > 0 && rows[0]) {
+            const firstCell = String(rows[0][0] || "").trim().toUpperCase();
+            if (firstCell && !firstCell.includes("GUIA") && !firstCell.includes("GUÍA")) {
+              topRowDriver = firstCell;
+            }
+          }
+
+          let fallbackDriver = assignedTargetDriver || topRowDriver || "TODOS";
+          if (!assignedTargetDriver && !topRowDriver) {
+            const snUpper = sheetName.toUpperCase();
+            const matchedDriver = state.drivers.find(d => snUpper.includes(d));
+            if (matchedDriver) fallbackDriver = matchedDriver;
+          }
 
           const newStops = [];
           for (let r = headerIdx + 1; r < rows.length; r++) {
@@ -1205,11 +1348,13 @@
             }
             if (!cp) cp = "52900";
 
-            const driver = (colDriver !== -1 && row[colDriver])
-              ? String(row[colDriver]).trim().toUpperCase()
-              : sheetDriver;
-            const phone = colTel !== -1 ? String(row[colTel]).trim() : "";
+            const driver = assignedTargetDriver
+              ? assignedTargetDriver
+              : (colDriver !== -1 && row[colDriver])
+                ? String(row[colDriver]).trim().toUpperCase()
+                : fallbackDriver;
 
+            const phone = colTel !== -1 ? String(row[colTel]).trim() : "";
             const fullAddress = dirComp || [calle, num, colonia, cp ? `CP ${cp}` : ""].filter(Boolean).join(", ") || "Atizapán de Zaragoza";
 
             let lat, lng;
@@ -1240,21 +1385,63 @@
             return;
           }
 
-          const routeId = "route-" + Date.now();
-          state.routes[routeId] = {
-            id: routeId,
-            name: `${file.name.replace(/\.[^/.]+$/, "")} (${newStops.length} paq.)`,
-            createdAt: new Date().toLocaleString("es-MX"),
-            stops: newStops
-          };
-          state.activeRouteId = routeId;
-          state.selectedStopId = newStops[0].id;
-          state.activeTab = "active";
+          // Si se sube ruta individual de un repartidor, se combina en la jornada actual reemplazando solo las de ese repartidor
+          if (assignedTargetDriver) {
+            if (!state.drivers.includes(assignedTargetDriver)) {
+              state.drivers.push(assignedTargetDriver);
+            }
+            const currentRoute = getActiveRoute();
+            const existingOtherStops = currentRoute && currentRoute.stops
+              ? currentRoute.stops.filter(s => (s.driver || "").toUpperCase() !== assignedTargetDriver)
+              : [];
 
-          normalizeDriversList();
-          syncToCloud();
-          renderAll();
-          alert(`¡Listo! Se cargaron ${newStops.length} paradas desde "${sheetName}".`);
+            const combinedStops = [...existingOtherStops, ...newStops];
+            const routeId = currentRoute ? currentRoute.id : ("jornada-" + Date.now());
+
+            // Respaldar copia de esta carga en historial
+            const histId = "hist-" + Date.now();
+            state.routes[histId] = {
+              id: histId,
+              name: `${assignedTargetDriver} • ${file.name.replace(/\.[^/.]+$/, "")} (${newStops.length} paq.)`,
+              createdAt: new Date().toLocaleString("es-MX"),
+              stops: JSON.parse(JSON.stringify(newStops))
+            };
+
+            state.routes[routeId] = {
+              id: routeId,
+              name: `Jornada Atizapán (${combinedStops.length} paq. totales)`,
+              createdAt: new Date().toLocaleString("es-MX"),
+              stops: combinedStops
+            };
+
+            state.activeRouteId = routeId;
+            state.currentUser = assignedTargetDriver;
+            state.driverFilter = assignedTargetDriver;
+            localStorage.setItem("ruteo_user", assignedTargetDriver);
+            state.selectedStopId = newStops[0].id;
+            state.activeTab = "active";
+
+            normalizeDriversList();
+            syncToCloud();
+            renderAll();
+            alert(`¡Listo! Se cargaron ${newStops.length} paradas individuales para ${assignedTargetDriver} sin afectar las rutas de los demás.`);
+          } else {
+            const routeId = "route-" + Date.now();
+            state.routes[routeId] = {
+              id: routeId,
+              name: `${file.name.replace(/\.[^/.]+$/, "")} (${newStops.length} paq.)`,
+              createdAt: new Date().toLocaleString("es-MX"),
+              stops: newStops
+            };
+            state.activeRouteId = routeId;
+            state.selectedStopId = newStops[0].id;
+            state.activeTab = "active";
+
+            normalizeDriversList();
+            syncToCloud();
+            renderAll();
+            alert(`¡Listo! Se cargaron ${newStops.length} paradas desde "${sheetName}".`);
+          }
         } catch (err) {
           console.error(err);
           alert("Ocurrió un error al leer el archivo Excel. Verifica que sea .xlsx, .xls o .csv.");
@@ -1268,13 +1455,13 @@
       if (!route) return;
       const rows = route.stops.map((s, i) => ({
         "Orden": i + 1,
-        "No. Guía": s.id,
+        "Guia": s.id,
         "Repartidor": s.driver || "",
         "Destinatario": s.recipient,
-        "Dirección": s.address,
         "Colonia": s.colonia || "",
-        "CP": s.cp || "",
-        "Teléfono": s.phone || "",
+        "Calle": s.address,
+        "Código postal": s.cp || "",
+        "Telefono": s.phone || "",
         "Estatus": s.delivered ? "ENTREGADO" : "PENDIENTE",
         "Hora Entrega": s.deliveredAt || ""
       }));
