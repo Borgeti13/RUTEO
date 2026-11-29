@@ -259,6 +259,19 @@
           </div>
         </div>
 
+        <!-- CONTROL DE HORARIO DE JORNADA (META 8:00 AM - 8:00 PM) -->
+        <div id="activeShiftControlBox" class="flex items-center justify-between gap-2 flex-wrap bg-slate-50 border border-slate-200/80 rounded-2xl px-3.5 py-2.5 text-xs">
+          <div class="space-y-0.5">
+            <div class="font-extrabold text-slate-800 flex items-center gap-1.5">
+              <span>🕒 Horario de ruta: 8:00 AM – 8:00 PM</span>
+            </div>
+            <p id="activeShiftStatusText" class="text-[11px] text-slate-500 font-semibold">Ruta aún no iniciada • Toca Iniciar cuando salgas</p>
+          </div>
+          <button type="button" id="btnActiveDriverShift" onclick="toggleActiveDriverShift()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95">
+            ▶ Iniciar ruta
+          </button>
+        </div>
+
         <!-- PRECIO DE GASOLINA POR LITRO ($ MXN) -->
         <div class="flex items-center justify-between gap-2 bg-amber-50/60 border border-amber-200/70 rounded-xl px-3 py-2 text-xs">
           <span class="font-bold text-amber-900">Precio gasolina por litro ($ MXN):</span>
@@ -388,6 +401,9 @@
         <p id="nextStopAddress" class="text-xs text-slate-500 truncate">Selecciona o sube un archivo Excel</p>
       </div>
       <div id="bottomBarActions" class="flex items-center gap-1.5 shrink-0">
+        <a id="btnCallRecipient" href="#" class="hidden px-2.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-sm transition active:scale-95">
+          📞 Llamar
+        </a>
         <a id="btnOpenMaps" href="#" target="_blank" rel="noopener" class="px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95">
           Maps
         </a>
@@ -599,6 +615,7 @@
       },
       drivers: [...DEFAULT_DRIVERS],
       driverVehicles: { ...DEFAULT_DRIVER_CYLINDERS },
+      driverShifts: {}, // { [driverName]: { status: 'idle'|'running'|'finished', startedAt: ISO/ms, stoppedAt: ISO/ms, startTimeText: '08:05', endTimeText: '19:50' } }
       gasPriceMxn: DEFAULT_GAS_PRICE_MXN,
       selectedStopId: SAMPLE_STOPS[0].id,
       driverFilter: "TODOS",
@@ -669,12 +686,83 @@
         });
       });
       state.drivers = Array.from(set);
+      if (!state.driverShifts || typeof state.driverShifts !== "object") {
+        state.driverShifts = {};
+      }
       state.drivers.forEach(d => {
         if (!state.driverVehicles[d]) {
           state.driverVehicles[d] = getDriverCylinders(d);
         }
+        if (!state.driverShifts[d]) {
+          state.driverShifts[d] = {
+            status: "idle",
+            startedAt: null,
+            stoppedAt: null,
+            startTimeText: "",
+            endTimeText: ""
+          };
+        }
       });
     }
+
+    function getDriverShift(driverName) {
+      const clean = String(driverName || "").trim().toUpperCase();
+      if (!state.driverShifts) state.driverShifts = {};
+      if (!state.driverShifts[clean]) {
+        state.driverShifts[clean] = {
+          status: "idle",
+          startedAt: null,
+          stoppedAt: null,
+          startTimeText: "",
+          endTimeText: ""
+        };
+      }
+      return state.driverShifts[clean];
+    }
+
+    function formatDurationFromMs(ms) {
+      if (!ms || ms < 0) return "0 min";
+      const totalMins = Math.floor(ms / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      if (hrs <= 0) return `${mins} min`;
+      return `${hrs} h ${String(mins).padStart(2, "0")} min`;
+    }
+
+    function sanitizePhoneForTel(phoneStr) {
+      const raw = String(phoneStr || "").trim();
+      if (!raw) return "";
+      // Extraer primer teléfono si vienen varios separados por / , ;
+      const firstPart = raw.split(/[\/,;]+/)[0].trim();
+      const digits = firstPart.replace(/[^0-9+]/g, "");
+      if (!digits || digits.replace(/\+/g, "").length < 7 || /^0+$/.test(digits)) return "";
+      return digits;
+    }
+
+    window.toggleDriverShift = function(driverName) {
+      const clean = String(driverName || "").trim().toUpperCase();
+      if (!clean || clean === "TODOS" || clean === "GENERAL") return;
+      const shift = getDriverShift(clean);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+      if (shift.status !== "running") {
+        // Iniciar (o reiniciar) turno
+        shift.status = "running";
+        shift.startedAt = now.getTime();
+        shift.stoppedAt = null;
+        shift.startTimeText = timeStr;
+        shift.endTimeText = "";
+      } else {
+        // Detener turno
+        shift.status = "finished";
+        shift.stoppedAt = now.getTime();
+        shift.endTimeText = timeStr;
+      }
+
+      syncToCloud();
+      renderAll();
+    };
 
     normalizeDriversList();
 
@@ -690,6 +778,8 @@
           routes: state.routes,
           drivers: state.drivers,
           driverVehicles: state.driverVehicles,
+          driverShifts: state.driverShifts,
+          gasPriceMxn: state.gasPriceMxn,
           selectedStopId: state.selectedStopId,
           driverFilter: state.driverFilter,
           originPoint: state.originPoint,
@@ -708,6 +798,8 @@
             routes: state.routes,
             drivers: state.drivers,
             driverVehicles: state.driverVehicles,
+            driverShifts: state.driverShifts,
+            gasPriceMxn: state.gasPriceMxn,
             updatedAt: Date.now(),
             updatedBy: state.currentUser
           });
@@ -748,6 +840,12 @@
               state.routes = data.routes;
               if (Array.isArray(data.drivers)) {
                 state.drivers = data.drivers;
+              }
+              if (data.driverVehicles && typeof data.driverVehicles === "object") {
+                state.driverVehicles = { ...state.driverVehicles, ...data.driverVehicles };
+              }
+              if (data.driverShifts && typeof data.driverShifts === "object") {
+                state.driverShifts = { ...state.driverShifts, ...data.driverShifts };
               }
               normalizeDriversList();
               if (data.activeRouteId && state.routes[data.activeRouteId]) {
@@ -1025,6 +1123,23 @@
              </div>`
           : `<div class="text-[11px] text-slate-400 pt-1 border-t border-slate-200/60">0.0 km • 0.00 hrs • Rendimiento ${vehInfo.kmPerLiter.toFixed(1)} km/L (0.00 L)</div>`;
 
+        const shift = getDriverShift(drv);
+        const isRunning = shift.status === "running";
+        const isFinished = shift.status === "finished";
+        const elapsedMs = isRunning && shift.startedAt
+          ? (Date.now() - shift.startedAt)
+          : (isFinished && shift.startedAt && shift.stoppedAt ? (shift.stoppedAt - shift.startedAt) : 0);
+
+        const shiftStatusBadge = isRunning
+          ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 Iniciada ${shift.startTimeText} (${formatDurationFromMs(elapsedMs)})</span>`
+          : isFinished
+            ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">⏹ ${shift.startTimeText} - ${shift.endTimeText} (${formatDurationFromMs(elapsedMs)})</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">🕒 Meta: 8:00 AM - 8:00 PM</span>`;
+
+        const shiftBtnHtml = isRunning
+          ? `<button type="button" onclick="toggleDriverShift('${drv}')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">⏹ Detener ruta</button>`
+          : `<button type="button" onclick="toggleDriverShift('${drv}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm transition active:scale-95">▶ ${isFinished ? "Reiniciar ruta" : "Iniciar ruta"}</button>`;
+
         card.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1 cursor-pointer" onclick="openDriverRoute('${drv}')">
@@ -1035,6 +1150,7 @@
               <div class="text-[11px] mt-0.5">${statusLine}</div>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap justify-end shrink-0">
+              ${shiftBtnHtml}
               <button type="button" onclick="uploadForDriver('${drv}', 'auto_route')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-sm transition active:scale-95">
                 ⚡ Calcular
               </button>
@@ -1045,6 +1161,10 @@
                 Ver perfil
               </button>
             </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-slate-200/70">
+            <span class="text-[10px] font-semibold text-slate-500">Horario programado: <strong class="text-slate-700">8:00 AM – 8:00 PM</strong></span>
+            ${shiftStatusBadge}
           </div>
           ${metricsBadgeHtml}
         `;
@@ -1294,6 +1414,34 @@
         modeLabelEl.className = isPreset ? "font-extrabold text-sky-700" : "font-extrabold text-indigo-700";
       }
 
+      // Actualizar barra de control de horario (8:00 AM - 8:00 PM) en perfil activo
+      const shiftBox = document.getElementById("activeShiftControlBox");
+      const shiftText = document.getElementById("activeShiftStatusText");
+      const shiftBtn = document.getElementById("btnActiveDriverShift");
+      if (shiftBox && shiftText && shiftBtn) {
+        if (state.driverFilter === "TODOS") {
+          shiftBox.classList.add("hidden");
+        } else {
+          shiftBox.classList.remove("hidden");
+          const sInfo = getDriverShift(state.driverFilter);
+          if (sInfo.status === "running") {
+            const elapsed = formatDurationFromMs(Date.now() - sInfo.startedAt);
+            shiftText.innerHTML = `<span class="text-emerald-700 font-extrabold">🟢 Ruta en curso</span> • Inició a las <strong>${sInfo.startTimeText}</strong> (Tiempo transcurrido: ${elapsed})`;
+            shiftBtn.className = "px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95";
+            shiftBtn.textContent = "⏹ Detener ruta";
+          } else if (sInfo.status === "finished") {
+            const totalDur = formatDurationFromMs((sInfo.stoppedAt || Date.now()) - (sInfo.startedAt || Date.now()));
+            shiftText.innerHTML = `<span class="text-slate-700 font-extrabold">⏹ Ruta finalizada</span> • Inicio: <strong>${sInfo.startTimeText}</strong> | Fin: <strong>${sInfo.endTimeText}</strong> (${totalDur})`;
+            shiftBtn.className = "px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95";
+            shiftBtn.textContent = "▶ Reiniciar ruta";
+          } else {
+            shiftText.textContent = "Meta: empezar 8:00 AM y terminar 8:00 PM • Toca Iniciar cuando comiences";
+            shiftBtn.className = "px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95";
+            shiftBtn.textContent = "▶ Iniciar ruta";
+          }
+        }
+      }
+
       // Actualizar métricas de kilometraje, horas y consumo de gasolina en el perfil del repartidor
       const metrics = calculateRouteMetrics(stops);
       const vehBadge = document.getElementById("activeDriverVehicleBadge");
@@ -1406,6 +1554,18 @@
       document.getElementById("nextStopTitle").textContent = `Parada #${idx}: ${current.recipient}${metricSuffix}`;
       document.getElementById("nextStopAddress").textContent = current.address;
 
+      const btnCall = document.getElementById("btnCallRecipient");
+      const cleanTel = sanitizePhoneForTel(current.phone);
+      if (btnCall) {
+        if (cleanTel) {
+          btnCall.href = `tel:${cleanTel}`;
+          btnCall.classList.remove("hidden");
+        } else {
+          btnCall.href = "#";
+          btnCall.classList.add("hidden");
+        }
+      }
+
       const queryAddr = encodeURIComponent(`${current.address}, Atizapán de Zaragoza, Estado de México`);
       document.getElementById("btnOpenMaps").href = `https://www.google.com/maps/dir/?api=1&destination=${current.lat},${current.lng}&travelmode=driving`;
       document.getElementById("btnOpenWaze").href = `https://waze.com/ul?ll=${current.lat}%2C${current.lng}&navigate=yes&q=${queryAddr}`;
@@ -1494,13 +1654,21 @@
               </div>
             </div>
 
-            <button type="button" onclick="event.stopPropagation(); toggleStopDelivered('${stop.id}')" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
-              stop.delivered
-                ? "bg-white text-emerald-700 border-emerald-300"
-                : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
-            }">
-              ${stop.delivered ? "Entregado" : "Entregar"}
-            </button>
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              ${sanitizePhoneForTel(stop.phone)
+                ? `<a href="tel:${sanitizePhoneForTel(stop.phone)}" onclick="event.stopPropagation()" title="Llamar a ${stop.recipient} (${stop.phone})" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-sm flex items-center gap-1 transition active:scale-95">
+                     <span>📞 Llamar</span>
+                   </a>`
+                : `<span class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-slate-100 text-slate-400">Sin tel.</span>`
+              }
+              <button type="button" onclick="event.stopPropagation(); toggleStopDelivered('${stop.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                stop.delivered
+                  ? "bg-white text-emerald-700 border-emerald-300"
+                  : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
+              }">
+                ${stop.delivered ? "Entregado" : "Entregar"}
+              </button>
+            </div>
           </div>
         `;
 
@@ -1922,7 +2090,7 @@
           const colColonia = findCol(["colonia"]);
           const colCp = findCol(["código postal", "codigo postal", "cp", "postal"]);
           const colDriver = findCol(["repartidor", "chofer", "conductor", "ruta", "asignado"]);
-          const colTel = findCol(["tel", "celular"]);
+          const colTel = findCol(["tel", "celular", "movil", "móvil", "contacto", "whatsapp", "phone"]);
           const colWkt = findCol(["wkt", "geometria", "geometría", "punto"]);
           const colLat = findCol(["lat"]);
           const colLng = findCol(["lon", "lng"]);
@@ -2207,6 +2375,22 @@
         alert("No se pudo leer el código de Firebase. Asegúrate de pegar el bloque const firebaseConfig = { ... }; completo.");
       }
     };
+
+    window.toggleActiveDriverShift = function() {
+      if (state.driverFilter && state.driverFilter !== "TODOS") {
+        window.toggleDriverShift(state.driverFilter);
+      }
+    };
+
+    setInterval(() => {
+      const hasRunning = Object.values(state.driverShifts || {}).some(s => s && s.status === "running");
+      if (hasRunning) {
+        renderHomeMenu();
+        if (state.activeTab === "active") {
+          renderStats(getFilteredStops());
+        }
+      }
+    }, 30000);
 
     window.updateGasPrice = function(val) {
       const parsed = parseFloat(val);
