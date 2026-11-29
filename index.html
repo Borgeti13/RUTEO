@@ -227,14 +227,23 @@
 
       <!-- TARJETA PERFIL DEL REPARTIDOR: TOTAL KM Y HORAS DE LA RUTA COMPLETA -->
       <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="min-w-0">
             <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Perfil y Métricas de Ruta</p>
             <h2 id="activeDriverBannerName" class="text-base font-extrabold text-slate-900 truncate">Todos los repartidores</h2>
           </div>
-          <button type="button" onclick="triggerUploadForCurrent()" class="shrink-0 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95">
-            <span>⬆ Subir Excel</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="triggerUploadWithMode('auto_route')" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] shadow-sm transition active:scale-95">
+              ⚡ Calcular ruteo
+            </button>
+            <button type="button" onclick="triggerUploadWithMode('preset_route')" class="px-2.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-sm transition active:scale-95">
+              📋 Excel ya ruteado
+            </button>
+          </div>
+        </div>
+        <div id="routeModeBadgeRow" class="flex items-center justify-between text-[11px] bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-1.5">
+          <span class="text-slate-500 font-semibold">Modo de ruta actual:</span>
+          <span id="currentRouteModeLabel" class="font-extrabold text-indigo-700">Ruteo calculado</span>
         </div>
 
         <!-- RESUMEN TOTAL DE KM Y HORAS POR RUTA COMPLETA -->
@@ -392,9 +401,20 @@
         <button type="button" onclick="closeUploadTargetModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Elige a qué repartidor se asignarán estas rutas (reemplaza solo las rutas de esa persona y conserva las de los demás).
+        Elige cómo quieres cargar el archivo y a qué repartidor se asignará:
       </p>
-      <div id="uploadTargetButtons" class="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto"></div>
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <button type="button" id="modeAutoRouteBtn" onclick="setUploadMode('auto_route')" class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow transition">
+          ⚡ Calcular ruteo
+        </button>
+        <button type="button" id="modePresetRouteBtn" onclick="setUploadMode('preset_route')" class="py-2 px-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:bg-white/70 transition">
+          📋 Excel ya ruteado
+        </button>
+      </div>
+      <p id="uploadModeHint" class="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-xl px-3 py-2 font-medium">
+        Subes la tabla sin ordenar y el sistema calcula el ruteo circular automáticamente.
+      </p>
+      <div id="uploadTargetButtons" class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto"></div>
       <div class="pt-1 border-t border-slate-100 flex items-center justify-between">
         <button type="button" onclick="closeUploadTargetModal(); openAddDriverModal();" class="text-xs font-bold text-indigo-600 hover:underline">
           + Agregar nueva persona
@@ -533,6 +553,7 @@
     };
 
     let pendingUploadDriver = null;
+    let pendingUploadMode = "auto_route"; // "auto_route" | "preset_route"
 
     try {
       const savedState = localStorage.getItem("ruteo_atizapan_state_v6")
@@ -888,9 +909,41 @@
       window.switchTab("active");
     };
 
-    window.uploadForDriver = function(drv) {
+    window.setUploadMode = function(mode) {
+      pendingUploadMode = mode === "preset_route" ? "preset_route" : "auto_route";
+      const autoBtn = document.getElementById("modeAutoRouteBtn");
+      const presetBtn = document.getElementById("modePresetRouteBtn");
+      const hint = document.getElementById("uploadModeHint");
+
+      if (!autoBtn || !presetBtn || !hint) return;
+
+      if (pendingUploadMode === "preset_route") {
+        presetBtn.className = "py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-sky-600 text-white shadow transition";
+        autoBtn.className = "py-2 px-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:bg-white/70 transition";
+        hint.className = "text-[11px] text-sky-800 bg-sky-50 border border-sky-200/80 rounded-xl px-3 py-2 font-medium";
+        hint.textContent = "Respeta exactamente el orden ya ruteado en el Excel (o columna Orden) sin reordenarlo.";
+      } else {
+        autoBtn.className = "py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow transition";
+        presetBtn.className = "py-2 px-2.5 rounded-xl text-[11px] font-bold text-slate-700 hover:bg-white/70 transition";
+        hint.className = "text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-xl px-3 py-2 font-medium";
+        hint.textContent = "Subes la tabla sin ordenar y el sistema calcula el ruteo circular automáticamente.";
+      }
+    };
+
+    window.uploadForDriver = function(drv, mode = null) {
+      if (mode) pendingUploadMode = mode;
       pendingUploadDriver = drv.toUpperCase();
       document.getElementById("excelUpload").click();
+    };
+
+    window.triggerUploadWithMode = function(mode) {
+      pendingUploadMode = mode === "preset_route" ? "preset_route" : "auto_route";
+      if (state.driverFilter !== "TODOS") {
+        pendingUploadDriver = state.driverFilter;
+        document.getElementById("excelUpload").click();
+        return;
+      }
+      openUploadTargetModal(pendingUploadMode);
     };
 
     window.triggerUploadForCurrent = function() {
@@ -899,10 +952,11 @@
         document.getElementById("excelUpload").click();
         return;
       }
-      openUploadTargetModal();
+      openUploadTargetModal(pendingUploadMode);
     };
 
-    function openUploadTargetModal() {
+    function openUploadTargetModal(initialMode = "auto_route") {
+      window.setUploadMode(initialMode);
       const modal = document.getElementById("uploadTargetModal");
       const list = document.getElementById("uploadTargetButtons");
       list.innerHTML = "";
@@ -1079,6 +1133,13 @@
       document.getElementById("statTotal").textContent = total;
       document.getElementById("statPercent").textContent = pct + "%";
       document.getElementById("progressBar").style.width = pct + "%";
+
+      const modeLabelEl = document.getElementById("currentRouteModeLabel");
+      if (modeLabelEl) {
+        const isPreset = stops.length > 0 && stops.every(s => s.routeSource === "preset_route");
+        modeLabelEl.textContent = isPreset ? "Basado en Excel ya ruteado" : "Ruteo dinámico / calculado";
+        modeLabelEl.className = isPreset ? "font-extrabold text-sky-700" : "font-extrabold text-indigo-700";
+      }
 
       // Actualizar métricas de kilometraje y horas totales en el perfil del repartidor
       const metrics = calculateRouteMetrics(stops);
@@ -1638,6 +1699,7 @@
     window.handleExcelUpload = function(e) {
       const file = e.target.files[0];
       const assignedTargetDriver = pendingUploadDriver;
+      const uploadMode = pendingUploadMode || "auto_route";
       pendingUploadDriver = null;
 
       if (!file) return;
@@ -1668,6 +1730,8 @@
           const headers = rows[headerIdx].map(h => String(h || "").trim().toLowerCase());
           const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
 
+          const colParada = findCol(["parada"]);
+          const colOrden = findCol(["orden", "secuencia", "turno", "#", "no.", "num"]);
           const colGuia = findCol(["guía", "guia", "id", "paquete"]);
           const colDest = findCol(["destinatario", "nombre", "cliente"]);
           const colDirCompleta = findCol(["dirección completa", "direccion completa", "dirección", "direccion", "domicilio"]);
@@ -1677,8 +1741,31 @@
           const colCp = findCol(["código postal", "codigo postal", "cp", "postal"]);
           const colDriver = findCol(["repartidor", "chofer", "conductor", "ruta", "asignado"]);
           const colTel = findCol(["tel", "celular"]);
+          const colWkt = findCol(["wkt", "geometria", "geometría", "punto"]);
           const colLat = findCol(["lat"]);
           const colLng = findCol(["lon", "lng"]);
+
+          function parseWktPoint(val) {
+            if (!val) return null;
+            const m = String(val).match(/POINT\s*\(\s*([-\d.]+)\s+([-\d.]+)\s*\)/i);
+            if (!m) return null;
+            const lng = parseFloat(m[1]);
+            const lat = parseFloat(m[2]);
+            if (isNaN(lat) || isNaN(lng)) return null;
+            return [lat, lng];
+          }
+
+          function parseParadaField(val) {
+            const raw = String(val || "").trim();
+            if (!raw) return { orderNum: NaN, name: "" };
+            const match = raw.match(/^(\d+)\s*[-–—:]\s*(.+)$/);
+            if (match) {
+              return { orderNum: parseFloat(match[1]), name: match[2].trim() };
+            }
+            return { orderNum: NaN, name: raw };
+          }
+
+          let detectedOrigin = null;
 
           let topRowDriver = "";
           if (headerIdx > 0 && rows[0]) {
@@ -1703,7 +1790,10 @@
             const guia = colGuia !== -1 ? String(row[colGuia]).trim() : `PKG-${r}`;
             if (guia.toLowerCase().includes("total")) continue;
 
-            const recipient = colDest !== -1 && row[colDest] ? String(row[colDest]).trim() : `Entrega #${newStops.length + 1}`;
+            const paradaRaw = colParada !== -1 ? String(row[colParada]).trim() : "";
+            const parsedParada = parseParadaField(paradaRaw);
+            const wktCoords = colWkt !== -1 ? parseWktPoint(row[colWkt]) : null;
+
             const dirComp = colDirCompleta !== -1 ? String(row[colDirCompleta]).trim() : "";
             const calle = colCalle !== -1 ? String(row[colCalle]).trim() : "";
             const num = colNum !== -1 && row[colNum] ? `#${String(row[colNum]).trim()}` : "";
@@ -1716,6 +1806,19 @@
             }
             if (!cp) cp = "52900";
 
+            if (guia.toUpperCase() === "ORIGEN" || /^0+\s*[-–—:]?\s*PUNTO DE PARTIDA/i.test(paradaRaw)) {
+              if (wktCoords) {
+                detectedOrigin = { lat: wktCoords[0], lng: wktCoords[1], label: paradaRaw || guia };
+              } else if (colLat !== -1 && colLng !== -1 && !isNaN(parseFloat(row[colLat])) && !isNaN(parseFloat(row[colLng]))) {
+                detectedOrigin = { lat: parseFloat(row[colLat]), lng: parseFloat(row[colLng]), label: paradaRaw || guia };
+              }
+              continue;
+            }
+
+            const recipient = (colDest !== -1 && row[colDest])
+              ? String(row[colDest]).trim()
+              : (parsedParada.name || `Entrega #${newStops.length + 1}`);
+
             const driver = assignedTargetDriver
               ? assignedTargetDriver
               : (colDriver !== -1 && row[colDriver])
@@ -1726,12 +1829,18 @@
             const fullAddress = dirComp || [calle, num, colonia, cp ? `CP ${cp}` : ""].filter(Boolean).join(", ") || "Atizapán de Zaragoza";
 
             let lat, lng;
-            if (colLat !== -1 && colLng !== -1 && !isNaN(parseFloat(row[colLat])) && !isNaN(parseFloat(row[colLng]))) {
+            if (wktCoords) {
+              [lat, lng] = wktCoords;
+            } else if (colLat !== -1 && colLng !== -1 && !isNaN(parseFloat(row[colLat])) && !isNaN(parseFloat(row[colLng]))) {
               lat = parseFloat(row[colLat]);
               lng = parseFloat(row[colLng]);
             } else {
               [lat, lng] = getCoordsForStop(cp, newStops.length);
             }
+
+            const rawOrder = !isNaN(parsedParada.orderNum)
+              ? parsedParada.orderNum
+              : (colOrden !== -1 ? parseFloat(String(row[colOrden]).replace(/[^0-9.]/g, "")) : NaN);
 
             newStops.push({
               id: guia || `PKG-${r}`,
@@ -1743,8 +1852,18 @@
               phone,
               lat,
               lng,
+              presetOrder: !isNaN(rawOrder) ? rawOrder : null,
+              routeSource: uploadMode,
               delivered: false,
               deliveredAt: null
+            });
+          }
+
+          if (uploadMode === "preset_route" && newStops.some(s => s.presetOrder !== null)) {
+            newStops.sort((a, b) => {
+              const oa = a.presetOrder !== null ? a.presetOrder : Number.MAX_SAFE_INTEGER;
+              const ob = b.presetOrder !== null ? b.presetOrder : Number.MAX_SAFE_INTEGER;
+              return oa - ob;
             });
           }
 
@@ -1753,7 +1872,15 @@
             return;
           }
 
-          state.loopSummary = "";
+          if (uploadMode === "preset_route") {
+            state.originPoint = detectedOrigin ? { lat: detectedOrigin.lat, lng: detectedOrigin.lng } : null;
+            state.loopSummary = detectedOrigin
+              ? `Excel ya ruteado cargado desde ${detectedOrigin.label} (${newStops.length} paradas).`
+              : `Excel ya ruteado cargado: se respeta el orden del archivo (${newStops.length} paradas).`;
+          } else {
+            state.originPoint = detectedOrigin ? { lat: detectedOrigin.lat, lng: detectedOrigin.lng } : null;
+            state.loopSummary = detectedOrigin ? `Punto de partida detectado: ${detectedOrigin.label}` : "";
+          }
 
           if (assignedTargetDriver) {
             if (!state.drivers.includes(assignedTargetDriver)) {
