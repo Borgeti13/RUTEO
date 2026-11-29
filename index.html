@@ -48,13 +48,13 @@
   <header class="bg-slate-900 text-white px-4 pt-4 pb-5 rounded-b-3xl shadow-lg sticky top-0 z-30">
     <div class="max-w-xl mx-auto">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="goToHomeMenu()" title="Menú Principal" class="w-11 h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0 transition active:scale-95">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
-          </div>
-          <div>
-            <h1 class="text-lg font-extrabold tracking-tight leading-tight">Ruteo Atizapán</h1>
-            <p class="text-xs text-slate-400 flex items-center gap-1.5">
+          </button>
+          <div class="min-w-0">
+            <h1 class="text-lg font-extrabold tracking-tight leading-tight truncate">Ruteo Atizapán</h1>
+            <p class="text-xs text-slate-400 flex items-center gap-1.5 truncate">
               <span>Atizapán de Zaragoza</span>
               <span>•</span>
               <span id="headerDriverLabel" class="text-emerald-400 font-semibold">Todos</span>
@@ -62,8 +62,13 @@
           </div>
         </div>
 
-        <!-- Botones Subir Excel y Exportar Excel -->
-        <div class="flex items-center gap-2">
+        <!-- Botones Menú, Subir Excel y Exportar Excel -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="goToHomeMenu()" title="Ir al Menú Principal" class="px-2.5 h-10 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1 text-xs font-bold text-slate-200 transition active:scale-95">
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+            <span>Inicio</span>
+          </button>
+
           <label for="excelUpload" title="Subir Excel (.xlsx / .csv)" class="cursor-pointer w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-sky-400 transition active:scale-95">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </label>
@@ -85,10 +90,6 @@
         <div class="flex items-center gap-1.5 text-xs">
           <span class="text-slate-400">Soy:</span>
           <select id="currentUserSelect" onchange="changeCurrentUser(this.value)" class="bg-slate-900 text-white font-semibold rounded-xl px-2.5 py-1 border border-slate-700 focus:outline-none">
-            <option value="Todos">Todos / Vista General</option>
-            <option value="JARED RIOS">Jared Rios</option>
-            <option value="BILLY FLORES">Billy Flores</option>
-            <option value="GOKU">Goku</option>
           </select>
         </div>
       </div>
@@ -117,11 +118,14 @@
       </div>
 
       <!-- PESTAÑAS NAVEGACIÓN -->
-      <div class="mt-3 grid grid-cols-2 gap-2 bg-slate-800 p-1 rounded-2xl">
-        <button type="button" id="tabActiveBtn" onclick="switchTab('active')" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition">
+      <div class="mt-3 grid grid-cols-3 gap-1.5 bg-slate-800 p-1 rounded-2xl">
+        <button type="button" id="tabHomeBtn" onclick="switchTab('home')" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition">
+          Menú Inicio
+        </button>
+        <button type="button" id="tabActiveBtn" onclick="switchTab('active')" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
           Ruta Activa
         </button>
-        <button type="button" id="tabHistoryBtn" onclick="switchTab('history')" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5">
+        <button type="button" id="tabHistoryBtn" onclick="switchTab('history')" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1">
           <span>Historial</span>
           <span id="historyBadge" class="bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
         </button>
@@ -132,8 +136,83 @@
   <!-- CONTENIDO PRINCIPAL -->
   <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
 
+    <!-- VISTA 0: MENÚ PRINCIPAL -->
+    <div id="viewHome" class="space-y-4">
+      <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Panel de Inicio</p>
+            <h2 class="text-lg font-extrabold text-slate-900">Selecciona Repartidor o Acción</h2>
+          </div>
+          <button type="button" onclick="openAddDriverModal()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center gap-1 transition active:scale-95">
+            <span>+ Agregar persona</span>
+          </button>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold text-slate-500 mb-2">¿Quién eres o qué vista quieres abrir?</p>
+          <div id="homeDriversGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="switchTab('active')" class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <span>▶ Ir a Ruta Activa</span>
+          </button>
+          <label for="excelUpload" class="cursor-pointer py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <span>⬆ Subir Excel</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-sm">Resumen de la Jornada Actual</h3>
+            <p id="homeRouteSubtitle" class="text-xs text-slate-500">Ruta de ejemplo</p>
+          </div>
+          <button type="button" onclick="switchTab('history')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            Ver Historial
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+            <p id="homeStatTotal" class="text-lg font-extrabold text-slate-900">0</p>
+            <p class="text-[11px] font-semibold text-slate-500">Paquetes</p>
+          </div>
+          <div class="bg-emerald-50/70 rounded-2xl p-3 border border-emerald-100">
+            <p id="homeStatDelivered" class="text-lg font-extrabold text-emerald-700">0</p>
+            <p class="text-[11px] font-semibold text-emerald-600">Entregados</p>
+          </div>
+          <div class="bg-amber-50/70 rounded-2xl p-3 border border-amber-100">
+            <p id="homeStatPending" class="text-lg font-extrabold text-amber-700">0</p>
+            <p class="text-[11px] font-semibold text-amber-600">Pendientes</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- VISTA 1: RUTA ACTIVA -->
-    <div id="viewActive" class="space-y-4">
+    <div id="viewActive" class="hidden space-y-4">
+
+      <!-- TARJETA DE CIERRE AL TERMINAR TODAS LAS RUTAS / PARADAS -->
+      <section id="routeCompletedBanner" class="hidden bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-lg space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Jornada Completa</span>
+            <h2 class="text-xl font-extrabold mt-1">¡Todas las rutas terminadas!</h2>
+            <p id="completedSummaryText" class="text-xs text-emerald-50 mt-1">Ya se entregaron todos los paquetes de la ruta activa.</p>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">✓</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="goToHomeMenu()" class="flex-1 min-w-[160px] py-3 px-4 rounded-2xl bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-sm shadow transition active:scale-[0.99]">
+            Ir al Menú de Inicio
+          </button>
+          <button type="button" onclick="exportActiveRoute()" class="py-3 px-4 rounded-2xl bg-emerald-900/50 hover:bg-emerald-900/70 text-white font-bold text-xs border border-white/20 transition active:scale-[0.99]">
+            Descargar Excel
+          </button>
+        </div>
+      </section>
 
       <!-- PANEL RUTEO INTELIGENTE Y MAPA -->
       <section class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
@@ -155,14 +234,15 @@
 
           <!-- Selector de inicio y filtro -->
           <div class="mt-4 space-y-2.5">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <label class="text-xs font-bold text-slate-600">Empezar ruta por el paquete:</label>
-              <select id="filterDriverSelect" onchange="changeDriverFilter(this.value)" class="text-xs font-bold text-indigo-600 bg-indigo-50 rounded-lg px-2 py-1 focus:outline-none">
-                <option value="TODOS">Todos los repartidores</option>
-                <option value="JARED RIOS">Jared Rios</option>
-                <option value="BILLY FLORES">Billy Flores</option>
-                <option value="GOKU">Goku</option>
-              </select>
+              <div class="flex items-center gap-1.5">
+                <select id="filterDriverSelect" onchange="changeDriverFilter(this.value)" class="text-xs font-bold text-indigo-600 bg-indigo-50 rounded-lg px-2 py-1 focus:outline-none">
+                </select>
+                <button type="button" onclick="openAddDriverModal()" title="Agregar persona" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 transition">
+                  +
+                </button>
+              </div>
             </div>
 
             <select id="startPackageSelect" onchange="handleStartPackageChange(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -204,14 +284,14 @@
   </main>
 
   <!-- TARJETA INFERIOR FIJA: SIGUIENTE PARADA SUGERIDA -->
-  <div id="bottomBar" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] px-4 py-3 z-30">
+  <div id="bottomBar" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_25px_rgba(0,0,0,0.08)] px-4 py-3 z-30">
     <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
       <div class="min-w-0 flex-1">
-        <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Siguiente Parada Sugerida</p>
+        <p id="bottomBarTag" class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Siguiente Parada Sugerida</p>
         <p id="nextStopTitle" class="text-sm font-extrabold text-slate-900 truncate">Cargando...</p>
         <p id="nextStopAddress" class="text-xs text-slate-500 truncate">Selecciona o sube un archivo Excel</p>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div id="bottomBarActions" class="flex items-center gap-1.5 shrink-0">
         <a id="btnOpenMaps" href="#" target="_blank" rel="noopener" class="px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition active:scale-95">
           Maps
         </a>
@@ -220,6 +300,34 @@
         </a>
         <button type="button" id="btnMarkDone" onclick="markCurrentDone()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition active:scale-95">
           <span>✓ Listo</span>
+        </button>
+      </div>
+      <button type="button" id="btnBottomMenu" onclick="goToHomeMenu()" class="hidden shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow transition active:scale-95">
+        Menú de Inicio
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL AGREGAR PERSONA / REPARTIDOR -->
+  <div id="addDriverModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 text-base">Agregar Persona / Repartidor</h3>
+        <button type="button" onclick="closeAddDriverModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Escribe el nombre de la nueva persona para agregarla a los selectores de usuario y filtro de rutas.
+      </p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre del repartidor</label>
+        <input type="text" id="inputNewDriverName" placeholder="ej. Pedro Ramírez" onkeydown="if(event.key==='Enter') saveNewDriver()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeAddDriverModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">
+          Cancelar
+        </button>
+        <button type="button" onclick="saveNewDriver()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow">
+          Agregar
         </button>
       </div>
     </div>
@@ -233,7 +341,7 @@
         <button type="button" onclick="closeFirebaseModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Pega aquí tu configuración de <strong>Firebase</strong> y usa el <strong>mismo nombre de sala</strong> en los 3 celulares (Jared, Billy y Goku) para que los paquetes entregados se actualicen al instante en todos los dispositivos.
+        Pega aquí tu configuración de <strong>Firebase</strong> y usa el <strong>mismo nombre de sala</strong> en los celulares del equipo para que los paquetes entregados se actualicen al instante en todos los dispositivos.
       </p>
       <div class="space-y-3">
         <div>
@@ -261,7 +369,7 @@
     </div>
   </div>
 
-  <!-- SCRIPT PRINCIPAL SIN DEPENDENCIAS BLOQUEANTES -->
+  <!-- SCRIPT PRINCIPAL -->
   <script>
     const ATIZAPAN_ZONES = {
       "52900": [19.5582, -99.2665],
@@ -295,7 +403,10 @@
       { id: "294708520019", recipient: "Laura Patricia Gómez", address: "Blvd. Ignacio Zaragoza #88, Monte María", colonia: "Adolfo López Mateos", cp: "52960", driver: "BILLY FLORES", phone: "5545678901", lat: 19.5672, lng: -99.2755, delivered: false, deliveredAt: null }
     ];
 
+    const DEFAULT_DRIVERS = ["JARED RIOS", "BILLY FLORES", "GOKU"];
+
     let state = {
+      activeTab: "home",
       activeRouteId: "demo-route",
       routes: {
         "demo-route": {
@@ -305,6 +416,7 @@
           stops: SAMPLE_STOPS
         }
       },
+      drivers: [...DEFAULT_DRIVERS],
       selectedStopId: SAMPLE_STOPS[0].id,
       driverFilter: "TODOS",
       currentUser: localStorage.getItem("ruteo_user") || "Todos",
@@ -312,16 +424,43 @@
     };
 
     try {
-      const savedState = localStorage.getItem("ruteo_atizapan_state_v2");
+      const savedState = localStorage.getItem("ruteo_atizapan_state_v3");
       if (savedState) {
         const parsed = JSON.parse(savedState);
         if (parsed && parsed.routes && Object.keys(parsed.routes).length > 0) {
           state = { ...state, ...parsed };
         }
+      } else {
+        const legacy = localStorage.getItem("ruteo_atizapan_state_v2");
+        if (legacy) {
+          const parsedLegacy = JSON.parse(legacy);
+          if (parsedLegacy && parsedLegacy.routes && Object.keys(parsedLegacy.routes).length > 0) {
+            state = { ...state, ...parsedLegacy, activeTab: "home" };
+          }
+        }
       }
     } catch (e) {
       console.error("Error leyendo localStorage:", e);
     }
+
+    function normalizeDriversList() {
+      const set = new Set(DEFAULT_DRIVERS);
+      if (Array.isArray(state.drivers)) {
+        state.drivers.forEach(d => {
+          const clean = String(d || "").trim().toUpperCase();
+          if (clean && clean !== "TODOS" && clean !== "GENERAL") set.add(clean);
+        });
+      }
+      Object.values(state.routes || {}).forEach(route => {
+        (route.stops || []).forEach(stop => {
+          const clean = String(stop.driver || "").trim().toUpperCase();
+          if (clean && clean !== "TODOS" && clean !== "GENERAL") set.add(clean);
+        });
+      });
+      state.drivers = Array.from(set);
+    }
+
+    normalizeDriversList();
 
     let db = null;
     let firestoreFns = null;
@@ -330,9 +469,10 @@
 
     function saveLocal() {
       try {
-        localStorage.setItem("ruteo_atizapan_state_v2", JSON.stringify({
+        localStorage.setItem("ruteo_atizapan_state_v3", JSON.stringify({
           activeRouteId: state.activeRouteId,
           routes: state.routes,
+          drivers: state.drivers,
           selectedStopId: state.selectedStopId,
           driverFilter: state.driverFilter
         }));
@@ -347,6 +487,7 @@
           await firestoreFns.setDoc(firestoreFns.doc(db, "ruteo_salas", roomId), {
             activeRouteId: state.activeRouteId,
             routes: state.routes,
+            drivers: state.drivers,
             updatedAt: Date.now(),
             updatedBy: state.currentUser
           });
@@ -385,6 +526,10 @@
             if (data.routes) {
               isRemoteUpdate = true;
               state.routes = data.routes;
+              if (Array.isArray(data.drivers)) {
+                state.drivers = data.drivers;
+              }
+              normalizeDriversList();
               if (data.activeRouteId && state.routes[data.activeRouteId]) {
                 state.activeRouteId = data.activeRouteId;
               }
@@ -427,7 +572,86 @@
       const route = getActiveRoute();
       if (!route || !route.stops) return [];
       if (state.driverFilter === "TODOS") return route.stops;
-      return route.stops.filter(s => (s.driver || "").toUpperCase().includes(state.driverFilter));
+      return route.stops.filter(s => (s.driver || "").toUpperCase() === state.driverFilter);
+    }
+
+    function areAllStopsCompleted(stops) {
+      return stops.length > 0 && stops.every(s => Boolean(s.delivered));
+    }
+
+    function renderDriverSelectors() {
+      normalizeDriversList();
+      const userSelect = document.getElementById("currentUserSelect");
+      const filterSelect = document.getElementById("filterDriverSelect");
+
+      const prevUser = state.currentUser;
+      const prevFilter = state.driverFilter;
+
+      userSelect.innerHTML = `<option value="Todos">Todos / Vista General</option>`;
+      filterSelect.innerHTML = `<option value="TODOS">Todos los repartidores</option>`;
+
+      state.drivers.forEach(drv => {
+        const optUser = document.createElement("option");
+        optUser.value = drv;
+        optUser.textContent = drv;
+        userSelect.appendChild(optUser);
+
+        const optFilter = document.createElement("option");
+        optFilter.value = drv;
+        optFilter.textContent = drv;
+        filterSelect.appendChild(optFilter);
+      });
+
+      userSelect.value = [...userSelect.options].some(o => o.value === prevUser) ? prevUser : "Todos";
+      filterSelect.value = [...filterSelect.options].some(o => o.value === prevFilter) ? prevFilter : "TODOS";
+      document.getElementById("headerDriverLabel").textContent = userSelect.value;
+    }
+
+    function renderHomeMenu(stops) {
+      const route = getActiveRoute();
+      document.getElementById("homeRouteSubtitle").textContent = route ? route.name : "Sin ruta cargada";
+
+      const total = stops.length;
+      const delivered = stops.filter(s => s.delivered).length;
+      const pending = total - delivered;
+
+      document.getElementById("homeStatTotal").textContent = total;
+      document.getElementById("homeStatDelivered").textContent = delivered;
+      document.getElementById("homeStatPending").textContent = pending;
+
+      const grid = document.getElementById("homeDriversGrid");
+      grid.innerHTML = "";
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      const isAllActive = state.driverFilter === "TODOS";
+      allBtn.className = `p-3 rounded-2xl border text-left transition ${
+        isAllActive ? "bg-indigo-50 border-indigo-400 text-indigo-900" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+      }`;
+      allBtn.innerHTML = `<div class="text-xs font-extrabold">Todos / General</div><div class="text-[11px] text-slate-500 mt-0.5">${(route && route.stops ? route.stops.length : 0)} paquetes</div>`;
+      allBtn.onclick = () => {
+        window.changeCurrentUser("Todos");
+        window.switchTab("active");
+      };
+      grid.appendChild(allBtn);
+
+      state.drivers.forEach(drv => {
+        const drvStops = (route && route.stops ? route.stops : []).filter(s => (s.driver || "").toUpperCase() === drv);
+        const drvPending = drvStops.filter(s => !s.delivered).length;
+        const isSelected = state.driverFilter === drv;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `p-3 rounded-2xl border text-left transition ${
+          isSelected ? "bg-indigo-50 border-indigo-400 text-indigo-900" : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+        }`;
+        btn.innerHTML = `<div class="text-xs font-extrabold truncate">${drv}</div><div class="text-[11px] text-slate-500 mt-0.5">${drvPending} faltan de ${drvStops.length}</div>`;
+        btn.onclick = () => {
+          window.changeCurrentUser(drv);
+          window.switchTab("active");
+        };
+        grid.appendChild(btn);
+      });
     }
 
     function renderMap(stops) {
@@ -491,6 +715,15 @@
       document.getElementById("statTotal").textContent = total;
       document.getElementById("statPercent").textContent = pct + "%";
       document.getElementById("progressBar").style.width = pct + "%";
+
+      const completedBanner = document.getElementById("routeCompletedBanner");
+      if (areAllStopsCompleted(stops)) {
+        completedBanner.classList.remove("hidden");
+        document.getElementById("completedSummaryText").textContent =
+          `Se completaron los ${total} paquetes (${delivered}/${total}) de la vista actual.`;
+      } else {
+        completedBanner.classList.add("hidden");
+      }
     }
 
     function renderStartSelect(stops) {
@@ -510,11 +743,31 @@
 
     function renderBottomBar() {
       const stops = getFilteredStops();
+      const tagEl = document.getElementById("bottomBarTag");
+      const actionsEl = document.getElementById("bottomBarActions");
+      const menuBtnEl = document.getElementById("btnBottomMenu");
+
       if (!stops.length) {
+        tagEl.textContent = "Sin paradas";
         document.getElementById("nextStopTitle").textContent = "Sin paradas para este filtro";
         document.getElementById("nextStopAddress").textContent = "Cambia el filtro arriba o sube un Excel";
+        actionsEl.classList.add("hidden");
+        menuBtnEl.classList.remove("hidden");
         return;
       }
+
+      if (areAllStopsCompleted(stops)) {
+        tagEl.textContent = "Ruta Finalizada";
+        document.getElementById("nextStopTitle").textContent = "¡Todas las entregas completadas!";
+        document.getElementById("nextStopAddress").textContent = "Ya puedes regresar al menú de inicio";
+        actionsEl.classList.add("hidden");
+        menuBtnEl.classList.remove("hidden");
+        return;
+      }
+
+      tagEl.textContent = "Siguiente Parada Sugerida";
+      actionsEl.classList.remove("hidden");
+      menuBtnEl.classList.add("hidden");
 
       let current = stops.find(s => s.id === state.selectedStopId);
       if (!current) {
@@ -642,17 +895,96 @@
       });
     }
 
+    function applyTabVisibility() {
+      const viewHome = document.getElementById("viewHome");
+      const viewActive = document.getElementById("viewActive");
+      const viewHistory = document.getElementById("viewHistory");
+      const btnHome = document.getElementById("tabHomeBtn");
+      const btnActive = document.getElementById("tabActiveBtn");
+      const btnHistory = document.getElementById("tabHistoryBtn");
+      const bottomBar = document.getElementById("bottomBar");
+
+      const inactiveClass = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1";
+      const activeClass = "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1";
+
+      viewHome.classList.add("hidden");
+      viewActive.classList.add("hidden");
+      viewHistory.classList.add("hidden");
+      bottomBar.classList.add("hidden");
+
+      btnHome.className = inactiveClass;
+      btnActive.className = inactiveClass;
+      btnHistory.className = inactiveClass;
+
+      if (state.activeTab === "home") {
+        viewHome.classList.remove("hidden");
+        btnHome.className = activeClass;
+      } else if (state.activeTab === "history") {
+        viewHistory.classList.remove("hidden");
+        btnHistory.className = activeClass;
+      } else {
+        viewActive.classList.remove("hidden");
+        bottomBar.classList.remove("hidden");
+        btnActive.className = activeClass;
+        setTimeout(() => { if (map) map.invalidateSize(); }, 100);
+      }
+    }
+
     function renderAll() {
+      renderDriverSelectors();
       const route = getActiveRoute();
       const stops = getFilteredStops();
       document.getElementById("routeTitleBadge").textContent = route ? route.name : "";
+      renderHomeMenu(stops);
       renderStats(stops);
       renderStartSelect(stops);
       renderStopsList(stops);
       renderBottomBar();
       renderHistory();
-      if (state.mapVisible) renderMap(stops);
+      applyTabVisibility();
+      if (state.activeTab === "active" && state.mapVisible) renderMap(stops);
     }
+
+    window.switchTab = function(tab) {
+      state.activeTab = tab;
+      renderAll();
+    };
+
+    window.goToHomeMenu = function() {
+      state.activeTab = "home";
+      renderAll();
+    };
+
+    window.openAddDriverModal = function() {
+      const modal = document.getElementById("addDriverModal");
+      document.getElementById("inputNewDriverName").value = "";
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("inputNewDriverName").focus(), 50);
+    };
+
+    window.closeAddDriverModal = function() {
+      const modal = document.getElementById("addDriverModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.saveNewDriver = function() {
+      const rawName = document.getElementById("inputNewDriverName").value.trim().toUpperCase();
+      if (!rawName) {
+        alert("Escribe el nombre de la persona.");
+        return;
+      }
+      if (!state.drivers.includes(rawName)) {
+        state.drivers.push(rawName);
+      }
+      state.currentUser = rawName;
+      state.driverFilter = rawName;
+      localStorage.setItem("ruteo_user", rawName);
+      window.closeAddDriverModal();
+      syncToCloud();
+      renderAll();
+    };
 
     window.toggleStopDelivered = function(stopId) {
       const route = getActiveRoute();
@@ -769,35 +1101,10 @@
       document.getElementById("headerDriverLabel").textContent = val;
       if (val !== "Todos") {
         state.driverFilter = val.toUpperCase();
-        document.getElementById("filterDriverSelect").value = state.driverFilter;
       } else {
         state.driverFilter = "TODOS";
-        document.getElementById("filterDriverSelect").value = "TODOS";
       }
       renderAll();
-    };
-
-    window.switchTab = function(tab) {
-      const viewActive = document.getElementById("viewActive");
-      const viewHistory = document.getElementById("viewHistory");
-      const btnActive = document.getElementById("tabActiveBtn");
-      const btnHistory = document.getElementById("tabHistoryBtn");
-      const bottomBar = document.getElementById("bottomBar");
-
-      if (tab === "active") {
-        viewActive.classList.remove("hidden");
-        viewHistory.classList.add("hidden");
-        bottomBar.classList.remove("hidden");
-        btnActive.className = "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition";
-        btnHistory.className = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center justify-center gap-1.5";
-        setTimeout(() => { if (map) map.invalidateSize(); }, 100);
-      } else {
-        viewActive.classList.add("hidden");
-        viewHistory.classList.remove("hidden");
-        bottomBar.classList.add("hidden");
-        btnHistory.className = "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1.5";
-        btnActive.className = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition";
-      }
     };
 
     window.loadHistoryRoute = function(routeId) {
@@ -805,8 +1112,8 @@
       const route = state.routes[routeId];
       const firstPending = route.stops.find(s => !s.delivered) || route.stops[0];
       state.selectedStopId = firstPending ? firstPending.id : null;
+      state.activeTab = "active";
       syncToCloud();
-      window.switchTab("active");
       renderAll();
     };
 
@@ -873,10 +1180,9 @@
           const colLng = findCol(["lon", "lng"]);
 
           let sheetDriver = "TODOS";
-          const snLower = sheetName.toLowerCase();
-          if (snLower.includes("jared")) sheetDriver = "JARED RIOS";
-          else if (snLower.includes("billy")) sheetDriver = "BILLY FLORES";
-          else if (snLower.includes("goku")) sheetDriver = "GOKU";
+          const snUpper = sheetName.toUpperCase();
+          const matchedDriver = state.drivers.find(d => snUpper.includes(d));
+          if (matchedDriver) sheetDriver = matchedDriver;
 
           const newStops = [];
           for (let r = headerIdx + 1; r < rows.length; r++) {
@@ -943,7 +1249,9 @@
           };
           state.activeRouteId = routeId;
           state.selectedStopId = newStops[0].id;
+          state.activeTab = "active";
 
+          normalizeDriversList();
           syncToCloud();
           renderAll();
           alert(`¡Listo! Se cargaron ${newStops.length} paradas desde "${sheetName}".`);
@@ -1020,7 +1328,7 @@
         window.closeFirebaseModal();
         initFirebaseFromStorage();
         syncToCloud();
-        alert(`¡Conectado a la sala "${room}"! Ahora los 3 celulares se sincronizarán en vivo.`);
+        alert(`¡Conectado a la sala "${room}"! Ahora los celulares se sincronizarán en vivo.`);
       } catch (err) {
         alert("No se pudo leer el código de Firebase. Asegúrate de pegar el bloque const firebaseConfig = { ... }; completo.");
       }
@@ -1032,14 +1340,7 @@
       location.reload();
     };
 
-    const userSelect = document.getElementById("currentUserSelect");
-    userSelect.value = state.currentUser;
-    document.getElementById("headerDriverLabel").textContent = state.currentUser;
-    if (state.currentUser !== "Todos") {
-      state.driverFilter = state.currentUser.toUpperCase();
-      document.getElementById("filterDriverSelect").value = state.driverFilter;
-    }
-
+    state.activeTab = "home";
     renderAll();
     initFirebaseFromStorage();
   </script>
